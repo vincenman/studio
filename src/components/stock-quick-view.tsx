@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Skeleton } from "./ui/skeleton";
+import { Progress } from "./ui/progress";
 
 export default function StockQuickView() {
   const companyLogo = PlaceHolderImages[0];
@@ -61,6 +62,12 @@ export default function StockQuickView() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return "bg-green-500";
+    if (score >= 60) return "bg-yellow-500";
+    return "bg-red-500";
   };
 
   const renderAnalysisResult = () => {
@@ -147,7 +154,14 @@ export default function StockQuickView() {
           <CardHeader>
             <CardTitle>{stockInput} 公司分析</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
+            <div>
+              <h3 className="font-semibold mb-2">【AI 投資潛力分數】</h3>
+              <div className="flex items-center gap-4">
+                <Progress value={analysis.score} className="w-full h-4" indicatorClassName={getScoreColor(analysis.score)} />
+                <span className="text-2xl font-bold">{analysis.score}</span>
+              </div>
+            </div>
             <div>
               <h3 className="font-semibold mb-2">【公司概況】</h3>
               <p className="text-sm text-muted-foreground whitespace-pre-wrap">

@@ -21,6 +21,7 @@ const StockAnalysisOutputSchema = z.object({
   competitiveAdvantage: z.string().describe('競爭優勢'),
   riskFactors: z.string().describe('風險因素'),
   investmentAdvice: z.string().describe('投資建議'),
+  score: z.number().describe('根據綜合分析給出的投資潛力分數，範圍為 0 到 100。'),
 });
 export type StockAnalysisOutput = z.infer<typeof StockAnalysisOutputSchema>;
 
@@ -40,6 +41,7 @@ const analyzeStockFlow = ai.defineFlow(
     const { output } = await ai.generate({
       prompt: `請用專業分析師的角度，用3分鐘為我介紹 ${input.stock} 公司，
 包括成立時間、主營業務、核心競爭力和未來前景。
+另外，請根據綜合分析給出一個 0 到 100 的投資潛力分數。
 請用以下格式回答：
 【公司概況】
 【主營業務】
