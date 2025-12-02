@@ -68,19 +68,21 @@ service cloud.firestore {
      * @path          /searchHistory/{historyId}
      * @allow         (create) An authenticated user attempts to create a history entry for themselves.
      * @allow         (read, delete) The authenticated user is the owner of the history entry.
+     * @allow         (list) An authenticated user queries for their own history.
      * @deny          (update) All updates are denied for data immutability.
-     * @deny          (read, delete) A user attempts to access another user's history.
+     * @deny          (read, list, delete) A user attempts to access another user's history.
      * @principle     Enforces data ownership using the `userId` field.
      */
     match /searchHistory/{historyId} {
-      // Any authenticated user (including anonymous) can create a history record...
+      // Any authenticated user (including anonymous) can create a history record for themselves.
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
       
-      // ...but only the owner can read or delete it.
+      // Only the owner can read or delete a single document.
       allow get, delete: if request.auth != null && resource.data.userId == request.auth.uid;
       
-      // Users can only query their own documents. The client query MUST include `where("userId", "==", request.auth.uid)`.
-      allow list: if request.auth != null;
+      // A user can query the collection, but ONLY if they are filtering by their own userId.
+      // This is the critical rule that prevents reading others' data.
+      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
       
       // History entries are immutable.
       allow update: if false;
