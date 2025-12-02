@@ -21,7 +21,14 @@ const StockScreenerOutputSchema = z.object({
       z.object({
         name: z.string().describe('公司名稱。'),
         symbol: z.string().describe('股票代號。'),
-        reason: z.string().describe('AI 分析為何該股票符合條件且是好的投資選擇。'),
+        reason: z
+          .string()
+          .describe('AI 分析為何該股票符合條件且是好的投資選擇。'),
+        score: z
+          .number()
+          .describe(
+            'AI對該股票的綜合潛力評分 (0-100)，分數越高潛力越大。'
+          ),
       })
     )
     .describe('符合條件的股票列表。'),
@@ -52,6 +59,7 @@ ${input.prompt}
 重要提示：
 - 請嚴格按照使用者提供的條件進行篩選。
 - 對於每支股票，請提供簡潔有力的理由，說明它為何符合標準，以及為什麼它可能是一個好的投資選擇。
+- 對於每支股票，請基於其基本面、成長潛力、技術面等綜合因素，給出一個 0 到 100 的綜合潛力評分（score）。
 - 如果找不到完全符合的股票，請放寬一些次要標準，並在理由中說明。
 - 由於你無法訪問即時數據，所有數據（如股價、市值）應為你知識庫中的最新近似值。`,
       output: {

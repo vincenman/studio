@@ -20,6 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 
 const DEFAULT_PROMPT = `請幫我篩選符合以下條件的股票：
 1. 行業：科技行業
@@ -66,6 +67,13 @@ export default function StockScreener() {
       setIsLoading(false);
     }
   };
+
+  const getScoreBadgeVariant = (score: number): "default" | "secondary" | "destructive" => {
+    if (score >= 80) return "default";
+    if (score >= 60) return "secondary";
+    return "destructive";
+  };
+
 
   const renderAnalysisResult = () => {
     if (!hasAnalyzed) {
@@ -119,9 +127,14 @@ export default function StockScreener() {
                 <div key={index}>
                   <Card className="bg-secondary/50">
                     <CardHeader>
-                      <CardTitle className="text-xl">
-                        {stock.name} ({stock.symbol})
-                      </CardTitle>
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-xl">
+                          {stock.name} ({stock.symbol})
+                        </CardTitle>
+                         <Badge variant={getScoreBadgeVariant(stock.score)}>
+                          潛力分數: {stock.score}
+                        </Badge>
+                      </div>
                     </CardHeader>
                     <CardContent>
                       <p className="text-sm text-muted-foreground whitespace-pre-wrap">
