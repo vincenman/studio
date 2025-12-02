@@ -20,10 +20,10 @@ export type FinancialReportAnalysisInput = z.infer<
 const FinancialReportAnalysisOutputSchema = z.object({
   tableData: z.array(z.object({
     indicator: z.string().describe('The financial indicator name.'),
-    fy2021: z.string().describe('Value for FY2021. Can be a number, percentage, or "N/A".'),
     fy2022: z.string().describe('Value for FY2022. Can be a number, percentage, or "N/A".'),
     fy2023: z.string().describe('Value for FY2023. Can be a number, percentage, or "N/A".'),
-  })).describe('An array of financial data for the last 3 years. All values should be strings.'),
+    fy2024: z.string().describe('Value for FY2024. Can be a number, percentage, or "N/A" if not yet available.'),
+  })).describe('An array of financial data for the last 3 available years. All values should be strings.'),
   analysis: z.object({
     summary: z.string().describe('A brief summary of the overall financial performance.'),
     revenueTrend: z.string().describe('Analysis of the revenue trend.'),
@@ -49,11 +49,12 @@ const financialReportAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請分析 ${input.stock} 過去3年的損益表，包括：
+      prompt: `請分析 ${input.stock} 過去3年 (2022, 2023, 2024) 的損益表，包括：
 1. 營收趨勢（年增長率）
 2. 凈利潤趨勢
 3. 利潤率變化
 4. 主要費用項目
+如果 2024 年的完整年度財報尚未公布，請使用現有的季度數據或標示為 "N/A"。
 請提供結構化的JSON數據，其中包含一個包含財務指標的數據表和對每個趨勢的分析。單位為百萬美元。`,
       output: {
         schema: FinancialReportAnalysisOutputSchema,

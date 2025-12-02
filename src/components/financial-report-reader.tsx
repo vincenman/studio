@@ -119,18 +119,18 @@ export default function FinancialReportReader() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="font-bold">指標</TableHead>
-                      <TableHead className="text-right font-bold">FY2021</TableHead>
                       <TableHead className="text-right font-bold">FY2022</TableHead>
                       <TableHead className="text-right font-bold">FY2023</TableHead>
+                      <TableHead className="text-right font-bold">FY2024</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {analysis.tableData.map((row, index) => (
                       <TableRow key={index}>
                         <TableCell className="font-medium">{row.indicator}</TableCell>
-                        <TableCell className="text-right">{row.fy2021}</TableCell>
                         <TableCell className="text-right">{row.fy2022}</TableCell>
                         <TableCell className="text-right">{row.fy2023}</TableCell>
+                        <TableCell className="text-right">{row.fy2024}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
