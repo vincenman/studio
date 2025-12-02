@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentType, useMemo } from "react";
-import { BookText, Bot, Calculator, CandlestickChart, Filter, LayoutDashboard, LineChart, Newspaper, ShieldAlert } from "lucide-react";
+import { BookText, Bot, Calculator, CandlestickChart, Filter, History, LayoutDashboard, LineChart, Newspaper, ShieldAlert } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -22,8 +22,9 @@ import RiskAssessment from "@/components/risk-assessment";
 import ValuationAnalysis from "@/components/valuation-analysis";
 import ComprehensiveDashboard from "@/components/comprehensive-dashboard";
 import { StockProvider } from "@/contexts/stock-context";
+import SearchedStock from "@/components/searched-stock";
 
-type TabID = "dashboard" | "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener" | "risk-assessment" | "valuation-analysis";
+type TabID = "dashboard" | "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener" | "risk-assessment" | "valuation-analysis" | "searched-stock";
 
 interface Tab {
   id: TabID;
@@ -41,6 +42,7 @@ const TABS: Tab[] = [
   { id: "stock-screener", title: "AI選股策略", icon: Filter, component: StockScreener },
   { id: "risk-assessment", title: "AI風險評估", icon: ShieldAlert, component: RiskAssessment },
   { id: "valuation-analysis", title: "AI估值分析", icon: Calculator, component: ValuationAnalysis },
+  { id: "searched-stock", title: "搜尋紀錄", icon: History, component: SearchedStock },
 ];
 
 export default function Home() {

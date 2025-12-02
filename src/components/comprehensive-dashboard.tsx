@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useMemo, useState } from 'react';
+import { useContext, useMemo, useState, useEffect } from 'react';
 import { StockContext } from '@/contexts/stock-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -10,6 +10,7 @@ import { Button } from './ui/button';
 import { Loader2, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { analyzeStock } from '@/ai/flows/stock-analyzer-flow';
+import type { HistoryEntry } from './searched-stock';
 
 const SCORE_CONFIG = {
     'quick-view': { name: '投資潛力', weight: 0.2 },
@@ -107,6 +108,36 @@ export default function ComprehensiveDashboard() {
     
     return { totalScore: finalScore, individualScores: scores };
   }, [analysisResults, quickViewResult]);
+
+  useEffect(() => {
+    if (!isAnalyzing && stock && individualScores.length > 0) {
+      try {
+        const newHistoryEntry: HistoryEntry = {
+          id: new Date().toISOString(),
+          stock: stock,
+          date: new Date().toISOString(),
+          overallScore: totalScore,
+          individualScores: individualScores.map(s => ({ name: s.name, score: Math.round(s.score) })),
+        };
+
+        const existingHistoryJSON = localStorage.getItem('stockSearchHistory');
+        const existingHistory: HistoryEntry[] = existingHistoryJSON ? JSON.parse(existingHistoryJSON) : [];
+        
+        const updatedHistory = [newHistoryEntry, ...existingHistory];
+        
+        localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+
+      } catch (error) {
+        console.error("Failed to save to localStorage", error);
+        toast({
+            variant: "destructive",
+            title: "無法儲存紀錄",
+            description: "無法將此次分析儲存至您的瀏覽器。",
+        });
+      }
+    }
+  }, [isAnalyzing, stock, individualScores, totalScore, toast]);
+
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return 'bg-green-500';
