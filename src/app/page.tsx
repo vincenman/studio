@@ -31,7 +31,7 @@ interface Tab {
 }
 
 const TABS: Tab[] = [
-  { id: "quick-view", title: "快速了解股票", icon: Newspaper, component: <StockQuickView /> },
+  { id: "quick-view", title: "AI 快速了解股票", icon: Newspaper, component: <StockQuickView /> },
   { id: "report-reader", title: "AI幫你讀財報", icon: BookText, component: <FinancialReportReader /> },
   { id: "sentiment-analysis", title: "AI新聞情緒分析", icon: LineChart, component: <NewsSentimentAnalysis /> },
   { id: "technical-analysis", title: "AI技術指標分析", icon: CandlestickChart, component: <TechnicalAnalysis /> },
