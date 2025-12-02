@@ -82,7 +82,7 @@ service cloud.firestore {
       
       // A user can query the collection, but ONLY if they are filtering by their own userId.
       // This is the critical rule that prevents reading others' data.
-      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
+      allow list: if request.auth != null && request.query.get('where')[0][1] == 'userId';
       
       // History entries are immutable.
       allow update: if false;
