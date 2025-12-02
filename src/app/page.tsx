@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentType } from "react";
-import { BookText, Bot, CandlestickChart, Filter, LineChart, Newspaper } from "lucide-react";
+import { BookText, Bot, CandlestickChart, Filter, LineChart, Newspaper, ShieldAlert } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -18,8 +18,9 @@ import FinancialReportReader from "@/components/financial-report-reader";
 import NewsSentimentAnalysis from "@/components/news-sentiment-analysis";
 import TechnicalAnalysis from "@/components/technical-analysis";
 import StockScreener from "@/components/stock-screener";
+import RiskAssessment from "@/components/risk-assessment";
 
-type TabID = "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener";
+type TabID = "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener" | "risk-assessment";
 
 interface Tab {
   id: TabID;
@@ -34,6 +35,7 @@ const TABS: Tab[] = [
   { id: "sentiment-analysis", title: "AI新聞情緒分析", icon: LineChart, component: <NewsSentimentAnalysis /> },
   { id: "technical-analysis", title: "AI技術指標分析", icon: CandlestickChart, component: <TechnicalAnalysis /> },
   { id: "stock-screener", title: "AI選股策略", icon: Filter, component: <StockScreener /> },
+  { id: "risk-assessment", title: "AI風險評估", icon: ShieldAlert, component: <RiskAssessment /> },
 ];
 
 export default function Home() {
