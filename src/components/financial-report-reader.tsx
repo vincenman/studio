@@ -119,9 +119,9 @@ export default function FinancialReportReader() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="font-bold">指標</TableHead>
-                      <TableHead className="text-right font-bold">FY2022</TableHead>
-                      <TableHead className="text-right font-bold">FY2023</TableHead>
-                      <TableHead className="text-right font-bold">FY2024</TableHead>
+                      <TableHead className="text-right font-bold">2022財年</TableHead>
+                      <TableHead className="text-right font-bold">2023財年</TableHead>
+                      <TableHead className="text-right font-bold">2024財年</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

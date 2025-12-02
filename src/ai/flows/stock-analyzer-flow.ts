@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const StockAnalysisInputSchema = z.object({
-  stock: z.string().describe('The stock name or ticker to analyze.'),
+  stock: z.string().describe('要分析的股票名稱或代號。'),
 });
 export type StockAnalysisInput = z.infer<typeof StockAnalysisInputSchema>;
 

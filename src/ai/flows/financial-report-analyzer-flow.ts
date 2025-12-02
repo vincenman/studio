@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const FinancialReportAnalysisInputSchema = z.object({
-  stock: z.string().describe('The stock name or ticker to analyze.'),
+  stock: z.string().describe('要分析的股票名稱或代號。'),
 });
 export type FinancialReportAnalysisInput = z.infer<
   typeof FinancialReportAnalysisInputSchema
@@ -19,17 +19,17 @@ export type FinancialReportAnalysisInput = z.infer<
 
 const FinancialReportAnalysisOutputSchema = z.object({
   tableData: z.array(z.object({
-    indicator: z.string().describe('The financial indicator name.'),
-    fy2022: z.string().describe('Value for FY2022. Can be a number, percentage, or "N/A".'),
-    fy2023: z.string().describe('Value for FY2023. Can be a number, percentage, or "N/A".'),
-    fy2024: z.string().describe('Value for FY2024. Can be a number, percentage, or "N/A" if not yet available.'),
-  })).describe('An array of financial data for the last 3 available years. All values should be strings.'),
+    indicator: z.string().describe('財務指標名稱。'),
+    fy2022: z.string().describe('2022財年的數值。可以是數字、百分比或 "N/A"。'),
+    fy2023: z.string().describe('2023財年的數值。可以是數字、百分比或 "N/A"。'),
+    fy2024: z.string().describe('2024財年的數值。可以是數字、百分比或 "N/A"。'),
+  })).describe('過去3個可用年度的財務數據陣列。所有值都應為字串。'),
   analysis: z.object({
-    summary: z.string().describe('A brief summary of the overall financial performance.'),
-    revenueTrend: z.string().describe('Analysis of the revenue trend.'),
-    profitTrend: z.string().describe('Analysis of the net profit trend.'),
-    marginTrend: z.string().describe('Analysis of the profit margin changes.'),
-  }).describe('A structured analysis of the financial report.'),
+    summary: z.string().describe('整體財務表現的簡要總結。'),
+    revenueTrend: z.string().describe('營收趨勢分析。'),
+    profitTrend: z.string().describe('淨利潤趨勢分析。'),
+    marginTrend: z.string().describe('利潤率變化分析。'),
+  }).describe('財務報告的結構化分析。'),
 });
 export type FinancialReportAnalysisOutput = z.infer<
   typeof FinancialReportAnalysisOutputSchema
@@ -51,7 +51,7 @@ const financialReportAnalysisFlow = ai.defineFlow(
     const { output } = await ai.generate({
       prompt: `請分析 ${input.stock} 過去3年 (2022, 2023, 2024) 的損益表，包括：
 1. 營收趨勢（年增長率）
-2. 凈利潤趨勢
+2. 淨利潤趨勢
 3. 利潤率變化
 4. 主要費用項目
 如果 2024 年的完整年度財報尚未公布，請使用現有的季度數據或標示為 "N/A"。
