@@ -117,36 +117,6 @@
         "url",
         "publicationDate"
       ]
-    },
-    "SearchHistory": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SearchHistory",
-      "type": "object",
-      "description": "Represents a single search history entry for a stock analysis.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the history entry."
-        },
-        "userId": {
-          "type": "string",
-          "description": "The ID of the user who performed the search."
-        },
-        "stock": {
-          "type": "string",
-          "description": "The stock symbol or name that was analyzed."
-        },
-        "date": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The ISO 8601 timestamp of when the analysis was performed."
-        },
-        "overallScore": {
-          "type": "number",
-          "description": "The overall composite score from the analysis."
-        }
-      },
-      "required": ["id", "userId", "stock", "date", "overallScore"]
     }
   },
   "auth": {
@@ -212,24 +182,8 @@
             }
           ]
         }
-      },
-      {
-        "path": "/searchHistory/{historyId}",
-        "definition": {
-          "entityName": "SearchHistory",
-          "schema": {
-            "$ref": "#/backend/entities/SearchHistory"
-          },
-          "description": "Stores user search history for stock analysis.",
-          "params": [
-            {
-              "name": "historyId",
-              "description": "The unique identifier for the history entry."
-            }
-          ]
-        }
       }
     ],
-    "reasoning": "The Firestore structure is designed to efficiently store and retrieve stock data, financial reports, and news articles. It follows a hierarchical approach, primarily utilizing path-based ownership for data organization.  Each Stock has associated FinancialReports and NewsArticles stored as subcollections. This ensures that related data is grouped together, simplifying queries and maintaining data integrity.\n\nKey design choices and their justifications:\n\n1.  **Stocks Collection:**  The `stocks` collection stores the basic stock information. There are no security concerns beyond administrative access to modify stock details, so no specific ownership or access control is applied at this level.\n\n2.  **FinancialReports Subcollection:** Each stock has a subcollection called `financialReports` to store financial reports related to the stock (`/stocks/{stockId}/financialReports/{reportId}`).  This structure leverages Firestore's hierarchical data model to group related reports with their corresponding stock, facilitating efficient data retrieval.\n\n3.  **NewsArticles Subcollection:** Similar to financial reports, news articles related to a stock are stored in a `newsArticles` subcollection under the `stocks` document (`/stocks/{stockId}/newsArticles/{articleId}`).  This ensures that news articles are easily accessible when viewing stock details.\n\n4.  **SearchHistory Collection:** A top-level `searchHistory` collection is added to store user search history. Each document will contain a `userId` field to associate the entry with a user, enabling user-specific data retrieval and security rules.\n\n5.  **Authorization Independence:**  For `searchHistory`, authorization is handled via a `userId` field on each document. This allows security rules to verify ownership without needing to perform extra document reads (`get()` calls), which is efficient and scalable.\n\n6.  **QAPs (Rules are not Filters):**  `list` operations on `searchHistory` will be secured by including `where('userId', '==', request.auth.uid)` in the client-side query, which aligns with Firestore's principle that rules are not filters.\n\n7.  **Scalability:** Firestore's scalability handles large volumes of data efficiently. Indexing will be configured to optimize queries based on `stockId`, `reportDate`, `publicationDate`, and `userId` for `searchHistory`."
+    "reasoning": "The Firestore structure is designed to efficiently store and retrieve stock data, financial reports, and news articles. It follows a hierarchical approach, primarily utilizing path-based ownership for data organization.  Each Stock has associated FinancialReports and NewsArticles stored as subcollections. This ensures that related data is grouped together, simplifying queries and maintaining data integrity.\n\nKey design choices and their justifications:\n\n1.  **Stocks Collection:**  The `stocks` collection stores the basic stock information. There are no security concerns beyond administrative access to modify stock details, so no specific ownership or access control is applied at this level.\n\n2.  **FinancialReports Subcollection:** Each stock has a subcollection called `financialReports` to store financial reports related to the stock (`/stocks/{stockId}/financialReports/{reportId}`).  This structure leverages Firestore's hierarchical data model to group related reports with their corresponding stock, facilitating efficient data retrieval.\n\n3.  **NewsArticles Subcollection:** Similar to financial reports, news articles related to a stock are stored in a `newsArticles` subcollection under the `stocks` document (`/stocks/{stockId}/newsArticles/{articleId}`).  This ensures that news articles are easily accessible when viewing stock details."
   }
 }

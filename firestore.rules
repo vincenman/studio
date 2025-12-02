@@ -1,27 +1,14 @@
 /**
- * Core Philosophy: This ruleset establishes a public, read-only data model for a stock information application
- * and a user-specific, authenticated-write model for search history.
+ * Core Philosophy: This ruleset establishes a public, read-only data model for a stock information application.
+ * All stock-related data is publicly readable to support the app's core function.
  *
  * Data Structure:
  * - Public Data: '/stocks/**' is publicly readable by anyone but cannot be modified by clients.
- * - Private User Data: '/searchHistory/{historyId}' is user-specific. Users can create, read, and delete
- *   their own history entries, but not those of others.
  *
  * Key Security Decisions:
- * - Public Read Access for Stocks: All stock-related information is public to support the app's core function.
+ * - Public Read Access for Stocks: All stock-related information is public.
  * - No Client Writes for Stocks: Prevents unauthorized modification of core financial data.
- * - Authenticated Access for History: All users, including anonymous ones, must be authenticated to interact
- *   with the search history. This ensures each record is tied to a unique identifier (request.auth.uid).
- * - Ownership-Based Rules for History: Security rules enforce that users can only access documents where the
- *   `userId` field matches their own `request.auth.uid`. This is a critical security boundary.
  *
- * Denormalization for Authorization: The `searchHistory` collection uses a `userId` field on each document.
- * This is a form of denormalization that makes ownership checks in security rules efficient, as it avoids
- * the need for extra database reads (`get()` or `exists()` calls).
- *
- * Client-Side Querying Constraints (Rules are not Filters): For the `searchHistory` collection,
- * client-side queries MUST include `where("userId", "==", auth.currentUser.uid)` to comply with the
- * security rules. A `list` rule without this constraint would be insecure and fail.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -61,31 +48,6 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if false;
       }
-    }
-
-    /**
-     * @description   Manages user-specific search history.
-     * @path          /searchHistory/{historyId}
-     * @allow         (create) An authenticated user attempts to create a history entry for themselves.
-     * @allow         (read, delete) The authenticated user is the owner of the history entry.
-     * @allow         (list) An authenticated user queries for their own history.
-     * @deny          (update) All updates are denied for data immutability.
-     * @deny          (read, list, delete) A user attempts to access another user's history.
-     * @principle     Enforces data ownership using the `userId` field.
-     */
-    match /searchHistory/{historyId} {
-      // Any authenticated user (including anonymous) can create a history record for themselves.
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      
-      // Only the owner can read or delete a single document.
-      allow get, delete: if request.auth != null && resource.data.userId == request.auth.uid;
-      
-      // A user can query the collection, but ONLY if they are filtering by their own userId.
-      // This is the critical rule that prevents reading others' data.
-      allow list: if request.auth != null && request.query.get('where')[0][1] == 'userId';
-      
-      // History entries are immutable.
-      allow update: if false;
     }
   }
 }

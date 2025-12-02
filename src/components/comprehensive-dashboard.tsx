@@ -12,8 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { analyzeStock } from '@/ai/flows/stock-analyzer-flow';
 import type { HistoryEntry } from './searched-stock';
 import { useFirebase } from '@/firebase';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
 
 const SCORE_CONFIG = {
     'quick-view': { name: '投資潛力', weight: 0.2 },
@@ -39,8 +37,7 @@ export default function ComprehensiveDashboard() {
   
   const [stockInput, setStockInput] = useState("");
   const { toast } = useToast();
-  const { firestore, user, isUserLoading } = useFirebase();
-
+  const { isUserLoading } = useFirebase();
 
   const handleAnalysis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,11 +69,8 @@ export default function ComprehensiveDashboard() {
        setAnalysisResult('quick-view', { error: '分析失敗' });
        // Still trigger other analyses even if quick view fails
        setIsAnalyzing(true);
-    } finally {
-      // Let the context handle turning this off after all analyses are done
     }
   };
-
 
   const { totalScore, individualScores } = useMemo(() => {
     const scores: { name: string, score: number, weight: number }[] = [];
@@ -115,21 +109,28 @@ export default function ComprehensiveDashboard() {
   }, [analysisResults, quickViewResult]);
 
   useEffect(() => {
-    if (!isAnalyzing && stock && individualScores.length > 0 && firestore && user) {
-      const newHistoryEntry = {
-        // id is added by Firestore
-        userId: user.uid,
+    if (!isAnalyzing && stock && individualScores.length > 0) {
+      const newHistoryEntry: HistoryEntry = {
+        id: new Date().toISOString(),
         stock: stock,
         date: new Date().toISOString(),
         overallScore: totalScore,
       };
 
-      const historyCollection = collection(firestore, 'searchHistory');
-      addDocumentNonBlocking(historyCollection, newHistoryEntry);
-
+      try {
+        const history = JSON.parse(localStorage.getItem('stockSearchHistory') || '[]') as HistoryEntry[];
+        const updatedHistory = [newHistoryEntry, ...history];
+        localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+      } catch (error) {
+        console.error("Failed to save to localStorage:", error);
+        toast({
+          variant: "destructive",
+          title: "無法儲存紀錄",
+          description: "無法將分析紀錄儲存到您的瀏覽器。",
+        });
+      }
     }
-  }, [isAnalyzing, stock, individualScores, totalScore, toast, firestore, user]);
-
+  }, [isAnalyzing, stock, individualScores, totalScore, toast]);
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return 'bg-green-500';

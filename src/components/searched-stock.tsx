@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from './ui/button';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,52 +17,59 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Skeleton } from './ui/skeleton';
 
 export interface HistoryEntry {
   id: string;
-  userId: string;
   stock: string;
   date: string;
   overallScore: number;
 }
 
 export default function SearchedStock() {
-  const { firestore, user, isUserLoading } = useFirebase();
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const historyQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    // Query is simplified to only filter by userId, removing the orderBy clause
-    // to prevent the need for a composite index and avoid permission errors.
-    return query(
-      collection(firestore, 'searchHistory'),
-      where('userId', '==', user.uid)
-    );
-  }, [firestore, user]);
+  const loadHistory = useCallback(() => {
+    setIsLoading(true);
+    try {
+      const storedHistory = localStorage.getItem('stockSearchHistory');
+      if (storedHistory) {
+        const parsedHistory = JSON.parse(storedHistory) as HistoryEntry[];
+        setHistory(parsedHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      } else {
+        setHistory([]);
+      }
+    } catch (error) {
+      console.error("Failed to load history from localStorage:", error);
+      setHistory([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-  const { data: history, isLoading: isHistoryLoading } = useCollection<HistoryEntry>(historyQuery);
-
-  // Sort the data on the client-side
-  const sortedHistory = useMemo(() => {
-    if (!history) return [];
-    return [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [history]);
+  useEffect(() => {
+    loadHistory();
+    // Add event listener to update if another tab changes localStorage
+    window.addEventListener('storage', loadHistory);
+    return () => {
+      window.removeEventListener('storage', loadHistory);
+    };
+  }, [loadHistory]);
 
   const handleDelete = (id: string) => {
-    if (!firestore) return;
-    deleteDocumentNonBlocking(doc(firestore, 'searchHistory', id));
+    const updatedHistory = history.filter(entry => entry.id !== id);
+    localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+    setHistory(updatedHistory);
   };
   
   const clearHistory = () => {
-    if (!history) return;
-    history.forEach(entry => handleDelete(entry.id));
+    localStorage.removeItem('stockSearchHistory');
+    setHistory([]);
   };
 
   const renderContent = () => {
-    if (isUserLoading || (user && isHistoryLoading)) {
+    if (isLoading) {
       return (
         <div className="space-y-2">
           <Skeleton className="h-14 w-full" />
@@ -72,19 +79,10 @@ export default function SearchedStock() {
       );
     }
 
-    if (!user) {
-       return (
-        <div className="text-center text-muted-foreground py-8">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin" />
-            <p className="mt-2">正在載入使用者資訊...</p>
-        </div>
-       )
-    }
-
-    if (sortedHistory && sortedHistory.length > 0) {
+    if (history.length > 0) {
       return (
         <div className="space-y-2">
-          {sortedHistory.map((entry) => (
+          {history.map((entry) => (
             <Card key={entry.id} className="flex justify-between items-center p-4">
               <div className="text-left">
                 <p className="text-lg font-semibold">{entry.stock}</p>
@@ -125,7 +123,7 @@ export default function SearchedStock() {
             </div>
              <AlertDialog>
                 <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={!sortedHistory || sortedHistory.length === 0}>
+                    <Button variant="destructive" size="sm" disabled={history.length === 0}>
                         <Trash2 className="mr-2 h-4 w-4" />
                         清除紀錄
                     </Button>
