@@ -116,6 +116,7 @@ export default function FinancialReportReader() {
         <CardContent className="space-y-6">
           <div>
             <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+            <p className="text-xs text-muted-foreground mb-2">此分數由 AI 根據營收、利潤及利潤率等趨勢綜合生成。</p>
             <div className="flex items-center gap-4">
               <Progress value={incomeStatementAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(incomeStatementAnalysis.score)} />
               <span className="text-2xl font-bold">{incomeStatementAnalysis.score}</span>
@@ -211,6 +212,7 @@ export default function FinancialReportReader() {
         <CardContent className="space-y-6">
           <div>
             <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+            <p className="text-xs text-muted-foreground mb-2">此分數由 AI 根據資產與負債結構、償債能力等綜合因素生成。</p>
             <div className="flex items-center gap-4">
               <Progress value={balanceSheetAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(balanceSheetAnalysis.score)} />
               <span className="text-2xl font-bold">{balanceSheetAnalysis.score}</span>
@@ -298,6 +300,7 @@ export default function FinancialReportReader() {
         <CardContent className="space-y-6">
           <div>
             <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+             <p className="text-xs text-muted-foreground mb-2">此分數由 AI 根據經營現金流的穩定性、自由現金流狀況等綜合因素生成。</p>
             <div className="flex items-center gap-4">
               <Progress value={cashFlowAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(cashFlowAnalysis.score)} />
               <span className="text-2xl font-bold">{cashFlowAnalysis.score}</span>

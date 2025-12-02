@@ -58,7 +58,7 @@ const balanceSheetAnalysisFlow = ai.defineFlow(
 3. 股東權益
 4. 資產負債率和流動比率
 請評價公司的財務健康狀況。
-請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個項目的分析，以及一個 0 到 100 的財務健康分數。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每个項目的分析，並根據資產與負債結構、償債能力（如流動比率）等綜合因素，給出一個 0 到 100 的財務健康分數。`,
       output: {
         schema: BalanceSheetAnalysisOutputSchema,
       },

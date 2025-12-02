@@ -157,6 +157,7 @@ export default function StockQuickView() {
           <CardContent className="space-y-6">
             <div>
               <h3 className="font-semibold mb-2">【AI 投資潛力分數】</h3>
+              <p className="text-xs text-muted-foreground mb-2">此分數由 AI 根據公司業務前景、競爭力及風險等綜合因素生成。</p>
               <div className="flex items-center gap-4">
                 <Progress value={analysis.score} className="w-full h-4" indicatorClassName={getScoreColor(analysis.score)} />
                 <span className="text-2xl font-bold">{analysis.score}</span>

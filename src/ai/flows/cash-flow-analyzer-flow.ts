@@ -58,7 +58,7 @@ const cashFlowAnalysisFlow = ai.defineFlow(
 3. 融資現金流
 4. 自由現金流
 請解釋這些數字說明了什麼。
-請提供結構化的JSON數據，其中包含一個包含現金流量指標的數據表、對每個項目的分析，以及一個 0 到 100 的財務健康分數。`,
+請提供結構化的JSON數據，其中包含一個包含現金流量指標的數據表、對每個項目的分析，並根據經營現金流的穩定性、自由現金流狀況等綜合因素，給出一個 0 到 100 的財務健康分數。`,
       output: {
         schema: CashFlowAnalysisOutputSchema,
       },

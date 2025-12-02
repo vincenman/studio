@@ -66,7 +66,7 @@ const financialReportAnalysisFlow = ai.defineFlow(
 3. 利潤率變化
 4. 主要費用項目
 如果 2024 年的完整年度財報尚未公布，請使用現有的季度數據或標示為 "N/A"。
-請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個趨勢的分析，以及一個 0 到 100 的財務健康分數。單位為百萬美元。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個趨勢的分析，並根據營收趨勢、淨利潤趨勢和利潤率變化等綜合因素，給出一個 0 到 100 的財務健康分數。單位為百萬美元。`,
       output: {
         schema: FinancialReportAnalysisOutputSchema,
       },
