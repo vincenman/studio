@@ -220,7 +220,7 @@ export default function NewsSentimentAnalysis() {
           <form onSubmit={handleAnalysis} className="flex w-full max-w-lg items-center space-x-2">
             <Input
               type="text"
-              placeholder="例如：半導體 或 2330"
+              placeholder="例如：2330 或 台積電"
               className="flex-1"
               value={stockInput}
               onChange={(e) => setStockInput(e.target.value)}
