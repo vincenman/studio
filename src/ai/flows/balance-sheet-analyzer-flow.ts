@@ -1,0 +1,63 @@
+'use server';
+/**
+ * @fileOverview An AI agent for analyzing balance sheets.
+ *
+ * - analyzeBalanceSheet - A function that handles the balance sheet analysis process.
+ * - BalanceSheetAnalysisInput - The input type for the analyzeBalanceSheet function.
+ * - BalanceSheetAnalysisOutput - The return type for the analyzeBalanceSheet function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const BalanceSheetAnalysisInputSchema = z.object({
+  stock: z.string().describe('要分析的股票名稱或代號。'),
+});
+export type BalanceSheetAnalysisInput = z.infer<
+  typeof BalanceSheetAnalysisInputSchema
+>;
+
+const BalanceSheetAnalysisOutputSchema = z.object({
+  tableData: z.array(z.object({
+    indicator: z.string().describe('財務指標名稱。'),
+    value: z.string().describe('指標的數值。可以是數字、百分比或 "N/A"。'),
+  })).describe('資產負債表數據陣列。所有值都應為字串。'),
+  analysis: z.object({
+    assetComposition: z.string().describe('資產構成分析。'),
+    liabilityComposition: z.string().describe('負債構成分析。'),
+    shareholdersEquity: z.string().describe('股東權益分析。'),
+    financialHealth: z.string().describe('公司整體財務健康狀況評價。'),
+  }).describe('資產負債表的結構化分析。'),
+});
+export type BalanceSheetAnalysisOutput = z.infer<
+  typeof BalanceSheetAnalysisOutputSchema
+>;
+
+export async function analyzeBalanceSheet(
+  input: BalanceSheetAnalysisInput
+): Promise<BalanceSheetAnalysisOutput> {
+  return balanceSheetAnalysisFlow(input);
+}
+
+const balanceSheetAnalysisFlow = ai.defineFlow(
+  {
+    name: 'balanceSheetAnalysisFlow',
+    inputSchema: BalanceSheetAnalysisInputSchema,
+    outputSchema: BalanceSheetAnalysisOutputSchema,
+  },
+  async (input) => {
+    const { output } = await ai.generate({
+      prompt: `請分析 ${input.stock} 的資產負債表，包括：
+1. 資產構成（流動資產、固定資產）
+2. 負債構成（流動負債、長期負債）
+3. 股東權益
+4. 資產負債率和流動比率
+請評價公司的財務健康狀況。
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表和對每個項目的分析。`,
+      output: {
+        schema: BalanceSheetAnalysisOutputSchema,
+      },
+    });
+    return output!;
+  }
+);

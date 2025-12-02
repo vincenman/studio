@@ -1,3 +1,4 @@
 // Flows will be imported for their side effects in this file.
 import "./flows/stock-analyzer-flow";
 import "./flows/financial-report-analyzer-flow";
+import "./flows/balance-sheet-analyzer-flow";

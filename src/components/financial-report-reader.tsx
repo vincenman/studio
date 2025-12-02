@@ -7,6 +7,10 @@ import {
   analyzeFinancialReport,
   type FinancialReportAnalysisOutput,
 } from "@/ai/flows/financial-report-analyzer-flow";
+import {
+  analyzeBalanceSheet,
+  type BalanceSheetAnalysisOutput,
+} from "@/ai/flows/balance-sheet-analyzer-flow";
 import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
@@ -29,15 +33,21 @@ import {
   TableRow,
 } from "./ui/table";
 import { Separator } from "./ui/separator";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
+import { Label } from "./ui/label";
+
+type AnalysisType = "income-statement" | "balance-sheet";
 
 export default function FinancialReportReader() {
   const { toast } = useToast();
   const [stockInput, setStockInput] = useState("");
-  const [analysis, setAnalysis] = useState<FinancialReportAnalysisOutput | null>(
-    null
-  );
+  const [incomeStatementAnalysis, setIncomeStatementAnalysis] = useState<FinancialReportAnalysisOutput | null>(null);
+  const [balanceSheetAnalysis, setBalanceSheetAnalysis] = useState<BalanceSheetAnalysisOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
+  const [analysisType, setAnalysisType] = useState<AnalysisType>("income-statement");
+  const [submittedAnalysisType, setSubmittedAnalysisType] = useState<AnalysisType | null>(null);
+
 
   const handleAnalysis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,11 +62,18 @@ export default function FinancialReportReader() {
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setAnalysis(null);
+    setIncomeStatementAnalysis(null);
+    setBalanceSheetAnalysis(null);
+    setSubmittedAnalysisType(analysisType);
 
     try {
-      const result = await analyzeFinancialReport({ stock: stockInput });
-      setAnalysis(result);
+      if (analysisType === 'income-statement') {
+        const result = await analyzeFinancialReport({ stock: stockInput });
+        setIncomeStatementAnalysis(result);
+      } else {
+        const result = await analyzeBalanceSheet({ stock: stockInput });
+        setBalanceSheetAnalysis(result);
+      }
     } catch (error) {
       console.error("Error analyzing financial report:", error);
       toast({
@@ -69,6 +86,170 @@ export default function FinancialReportReader() {
     }
   };
 
+  const renderIncomeStatementAnalysis = () => {
+    if (!incomeStatementAnalysis) return null;
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{stockInput} 損益表分析</CardTitle>
+          <CardDescription>
+            {incomeStatementAnalysis.analysis.summary}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div>
+            <h3 className="font-semibold mb-2 text-lg">數據表格 (單位: 百萬美元)</h3>
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-bold">指標</TableHead>
+                    <TableHead className="text-right font-bold">2022財年</TableHead>
+                    <TableHead className="text-right font-bold">2023財年</TableHead>
+                    <TableHead className="text-right font-bold">2024財年</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {incomeStatementAnalysis.tableData.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{row.indicator}</TableCell>
+                      <TableCell className="text-right">{row.fy2022}</TableCell>
+                      <TableCell className="text-right">{row.fy2023}</TableCell>
+                      <TableCell className="text-right">{row.fy2024}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <h3 className="font-semibold mb-4 text-lg">綜合評價</h3>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">營收趨勢</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {incomeStatementAnalysis.analysis.revenueTrend}
+                  </p>
+                </CardContent>
+              </Card>
+               <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">淨利潤趨勢</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {incomeStatementAnalysis.analysis.profitTrend}
+                  </p>
+                </CardContent>
+              </Card>
+               <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">利潤率變化</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {incomeStatementAnalysis.analysis.marginTrend}
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <p className="text-xs text-muted-foreground">
+            免責聲明：此內容由 AI 生成，僅供參考，不構成任何投資建議。
+          </p>
+        </CardFooter>
+      </Card>
+    );
+  };
+
+  const renderBalanceSheetAnalysis = () => {
+    if (!balanceSheetAnalysis) return null;
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{stockInput} 資產負債表分析</CardTitle>
+          <CardDescription>
+            {balanceSheetAnalysis.analysis.financialHealth}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div>
+            <h3 className="font-semibold mb-2 text-lg">數據表格</h3>
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-bold">指標</TableHead>
+                    <TableHead className="text-right font-bold">數值</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {balanceSheetAnalysis.tableData.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{row.indicator}</TableCell>
+                      <TableCell className="text-right">{row.value}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          <Separator />
+          <div>
+            <h3 className="font-semibold mb-4 text-lg">綜合評價</h3>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">資產構成</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {balanceSheetAnalysis.analysis.assetComposition}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">負債構成</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {balanceSheetAnalysis.analysis.liabilityComposition}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">股東權益</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {balanceSheetAnalysis.analysis.shareholdersEquity}
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <p className="text-xs text-muted-foreground">
+            免責聲明：此內容由 AI 生成，僅供參考，不構成任何投資建議。
+          </p>
+        </CardFooter>
+      </Card>
+    );
+  }
+
   const renderAnalysisResult = () => {
     if (!hasAnalyzed) {
       return (
@@ -76,7 +257,7 @@ export default function FinancialReportReader() {
           <CardHeader>
             <CardTitle>分析結果</CardTitle>
             <CardDescription>
-              輸入股票代號或公司名稱後，點擊「開始分析」以查看結果。
+              輸入股票代號或公司名稱後，選擇分析類型並點擊「開始分析」以查看結果。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -102,88 +283,13 @@ export default function FinancialReportReader() {
       );
     }
 
-    if (analysis) {
-      return (
-        <Card>
-          <CardHeader>
-            <CardTitle>{stockInput} 損益表分析</CardTitle>
-            <CardDescription>
-              {analysis.analysis.summary}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h3 className="font-semibold mb-2 text-lg">數據表格 (單位: 百萬美元)</h3>
-              <div className="border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="font-bold">指標</TableHead>
-                      <TableHead className="text-right font-bold">2022財年</TableHead>
-                      <TableHead className="text-right font-bold">2023財年</TableHead>
-                      <TableHead className="text-right font-bold">2024財年</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {analysis.tableData.map((row, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-medium">{row.indicator}</TableCell>
-                        <TableCell className="text-right">{row.fy2022}</TableCell>
-                        <TableCell className="text-right">{row.fy2023}</TableCell>
-                        <TableCell className="text-right">{row.fy2024}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-
-            <Separator />
-
-            <div>
-              <h3 className="font-semibold mb-4 text-lg">綜合評價</h3>
-              <div className="space-y-4">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">營收趨勢</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.analysis.revenueTrend}
-                    </p>
-                  </CardContent>
-                </Card>
-                 <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">淨利潤趨勢</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.analysis.profitTrend}
-                    </p>
-                  </CardContent>
-                </Card>
-                 <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">利潤率變化</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                      {analysis.analysis.marginTrend}
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <p className="text-xs text-muted-foreground">
-              免責聲明：此內容由 AI 生成，僅供參考，不構成任何投資建議。
-            </p>
-          </CardFooter>
-        </Card>
-      );
+    if (submittedAnalysisType === 'income-statement') {
+      return renderIncomeStatementAnalysis();
     }
+    if (submittedAnalysisType === 'balance-sheet') {
+      return renderBalanceSheetAnalysis();
+    }
+
 
     return null;
   };
@@ -194,30 +300,44 @@ export default function FinancialReportReader() {
         <CardHeader>
           <CardTitle>AI 幫你讀財報</CardTitle>
           <CardDescription>
-            輸入股票代號或公司名稱，AI 將為您分析過去三年的損益表。
+            輸入股票代號或公司名稱，AI 將為您分析財報。
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form
-            onSubmit={handleAnalysis}
-            className="flex w-full max-w-lg items-center space-x-2"
-          >
-            <Input
-              type="text"
-              placeholder="例如：2330 或 台積電"
-              className="flex-1"
-              value={stockInput}
-              onChange={(e) => setStockInput(e.target.value)}
-              disabled={isLoading}
-            />
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <Search />
-              )}
-              開始分析
-            </Button>
+          <form onSubmit={handleAnalysis} className="space-y-4">
+            <div className="flex w-full max-w-lg items-center space-x-2">
+              <Input
+                type="text"
+                placeholder="例如：2330 或 台積電"
+                className="flex-1"
+                value={stockInput}
+                onChange={(e) => setStockInput(e.target.value)}
+                disabled={isLoading}
+              />
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Search />
+                )}
+                開始分析
+              </Button>
+            </div>
+            <RadioGroup
+              defaultValue="income-statement"
+              className="flex items-center space-x-4"
+              value={analysisType}
+              onValueChange={(value: string) => setAnalysisType(value as AnalysisType)}
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="income-statement" id="income-statement" />
+                <Label htmlFor="income-statement">損益表分析</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="balance-sheet" id="balance-sheet" />
+                <Label htmlFor="balance-sheet">資產負債表分析</Label>
+              </div>
+            </RadioGroup>
           </form>
         </CardContent>
       </Card>
