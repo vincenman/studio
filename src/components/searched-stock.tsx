@@ -107,9 +107,6 @@ export default function SearchedStock() {
                         <span className="text-sm text-muted-foreground">綜合分數</span>
                         <p className={`text-2xl font-bold ${getScoreColorClass(entry.overallScore)}`}>{entry.overallScore}</p>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={(e) => handleDelete(e, entry.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
               </AccordionTrigger>
@@ -132,6 +129,12 @@ export default function SearchedStock() {
                       ))}
                     </TableBody>
                   </Table>
+                  <div className="flex justify-end mt-4">
+                     <Button variant="destructive" size="sm" onClick={(e) => handleDelete(e, entry.id)}>
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      刪除此紀錄
+                    </Button>
+                  </div>
                 </div>
               </AccordionContent>
             </AccordionItem>
@@ -160,7 +163,7 @@ export default function SearchedStock() {
                 <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" disabled={history.length === 0}>
                         <Trash2 className="mr-2 h-4 w-4" />
-                        清除紀錄
+                        清除所有紀錄
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
