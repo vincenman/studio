@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
-import { BookText, Bot, Calculator, CandlestickChart, Filter, LineChart, Newspaper, ShieldAlert } from "lucide-react";
+import { useState, type ComponentType, useMemo } from "react";
+import { BookText, Bot, Calculator, CandlestickChart, Filter, LayoutDashboard, LineChart, Newspaper, ShieldAlert } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -20,68 +20,74 @@ import TechnicalAnalysis from "@/components/technical-analysis";
 import StockScreener from "@/components/stock-screener";
 import RiskAssessment from "@/components/risk-assessment";
 import ValuationAnalysis from "@/components/valuation-analysis";
+import ComprehensiveDashboard from "@/components/comprehensive-dashboard";
+import { StockProvider } from "@/contexts/stock-context";
 
-type TabID = "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener" | "risk-assessment" | "valuation-analysis";
+type TabID = "dashboard" | "quick-view" | "report-reader" | "sentiment-analysis" | "technical-analysis" | "stock-screener" | "risk-assessment" | "valuation-analysis";
 
 interface Tab {
   id: TabID;
   title: string;
   icon: ComponentType<{ className?: string }>;
-  component: JSX.Element;
+  component: (props: any) => JSX.Element;
 }
 
 const TABS: Tab[] = [
-  { id: "quick-view", title: "AI 快速了解股票", icon: Newspaper, component: <StockQuickView /> },
-  { id: "report-reader", title: "AI幫你讀財報", icon: BookText, component: <FinancialReportReader /> },
-  { id: "sentiment-analysis", title: "AI新聞情緒分析", icon: LineChart, component: <NewsSentimentAnalysis /> },
-  { id: "technical-analysis", title: "AI技術指標分析", icon: CandlestickChart, component: <TechnicalAnalysis /> },
-  { id: "stock-screener", title: "AI選股策略", icon: Filter, component: <StockScreener /> },
-  { id: "risk-assessment", title: "AI風險評估", icon: ShieldAlert, component: <RiskAssessment /> },
-  { id: "valuation-analysis", title: "AI估值分析", icon: Calculator, component: <ValuationAnalysis /> },
+  { id: "dashboard", title: "綜合儀表板", icon: LayoutDashboard, component: ComprehensiveDashboard },
+  { id: "quick-view", title: "AI 快速了解股票", icon: Newspaper, component: StockQuickView },
+  { id: "report-reader", title: "AI幫你讀財報", icon: BookText, component: FinancialReportReader },
+  { id: "sentiment-analysis", title: "AI新聞情緒分析", icon: LineChart, component: NewsSentimentAnalysis },
+  { id: "technical-analysis", title: "AI技術指標分析", icon: CandlestickChart, component: TechnicalAnalysis },
+  { id: "stock-screener", title: "AI選股策略", icon: Filter, component: StockScreener },
+  { id: "risk-assessment", title: "AI風險評估", icon: ShieldAlert, component: RiskAssessment },
+  { id: "valuation-analysis", title: "AI估值分析", icon: Calculator, component: ValuationAnalysis },
 ];
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<TabID>("quick-view");
+  const [activeTab, setActiveTab] = useState<TabID>("dashboard");
 
-  const activeTabContent = TABS.find((tab) => tab.id === activeTab);
+  const activeTabInfo = useMemo(() => TABS.find((tab) => tab.id === activeTab), [activeTab]);
+  const ActiveComponent = activeTabInfo?.component;
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex h-14 items-center gap-3 border-b px-3 lg:h-[60px] lg:px-4">
-            <Bot className="h-6 w-6 text-primary" />
-            <h1 className="text-lg font-semibold whitespace-nowrap group-data-[collapsible=icon]:hidden">
-              AI 股票洞察
-            </h1>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarMenu>
-            {TABS.map((tab) => (
-              <SidebarMenuItem key={tab.id}>
-                <SidebarMenuButton
-                  onClick={() => setActiveTab(tab.id)}
-                  isActive={activeTab === tab.id}
-                  tooltip={tab.title}
-                >
-                  <tab.icon />
-                  <span>{tab.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-      </Sidebar>
-      <SidebarInset>
-        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
-          <SidebarTrigger className="shrink-0" />
-          <h2 className="text-xl font-semibold">{activeTabContent?.title}</h2>
-        </header>
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
-          {activeTabContent?.component}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <StockProvider>
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader>
+            <div className="flex h-14 items-center gap-3 border-b px-3 lg:h-[60px] lg:px-4">
+              <Bot className="h-6 w-6 text-primary" />
+              <h1 className="text-lg font-semibold whitespace-nowrap group-data-[collapsible=icon]:hidden">
+                AI 股票洞察
+              </h1>
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarMenu>
+              {TABS.map((tab) => (
+                <SidebarMenuItem key={tab.id}>
+                  <SidebarMenuButton
+                    onClick={() => setActiveTab(tab.id)}
+                    isActive={activeTab === tab.id}
+                    tooltip={tab.title}
+                  >
+                    <tab.icon />
+                    <span>{tab.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarContent>
+        </Sidebar>
+        <SidebarInset>
+          <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+            <SidebarTrigger className="shrink-0" />
+            <h2 className="text-xl font-semibold">{activeTabInfo?.title}</h2>
+          </header>
+          <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
+            {ActiveComponent && <ActiveComponent />}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </StockProvider>
   );
 }

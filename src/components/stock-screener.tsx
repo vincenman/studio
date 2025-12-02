@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Loader2, WandSparkles } from "lucide-react";
 import {
   screenStocks,
   type StockScreenerOutput,
 } from "@/ai/flows/stock-screener-flow";
 import { useToast } from "@/hooks/use-toast";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,10 +34,13 @@ const DEFAULT_PROMPT = `請幫我篩選符合以下條件的股票：
 
 export default function StockScreener() {
   const { toast } = useToast();
+  const { setAnalysisResult, analysisResults, isAnalyzing } = useContext(StockContext);
+
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
-  const [analysis, setAnalysis] = useState<StockScreenerOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
+
+  const analysis = analysisResults['stock-screener'] as StockScreenerOutput | null;
 
   const handleAnalysis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,13 +55,14 @@ export default function StockScreener() {
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setAnalysis(null);
+    setAnalysisResult('stock-screener', null);
 
     try {
       const result = await screenStocks({ prompt });
-      setAnalysis(result);
+      setAnalysisResult('stock-screener', result);
     } catch (error) {
       console.error("Error screening stocks:", error);
+      setAnalysisResult('stock-screener', { error: '分析失敗' });
       toast({
         variant: "destructive",
         title: "分析失敗",
@@ -92,7 +97,7 @@ export default function StockScreener() {
       );
     }
 
-    if (isLoading) {
+    if (isLoading || (isAnalyzing && !analysis)) {
       return (
         <Card>
           <CardHeader>
@@ -113,6 +118,8 @@ export default function StockScreener() {
     }
 
     if (analysis) {
+       if ('error' in analysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入選股結果。</CardContent></Card>;
+
       return (
         <Card>
           <CardHeader>
@@ -180,10 +187,10 @@ export default function StockScreener() {
               className="min-h-[200px] text-base"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              disabled={isLoading}
+              disabled={isLoading || isAnalyzing}
             />
-            <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
-              {isLoading ? (
+            <Button type="submit" disabled={isLoading || isAnalyzing} className="w-full sm:w-auto">
+              {isLoading || isAnalyzing ? (
                 <Loader2 className="animate-spin" />
               ) : (
                 <WandSparkles />

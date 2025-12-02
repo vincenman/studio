@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Loader2, Search } from "lucide-react";
 import {
   analyzeFinancialReport,
@@ -16,6 +16,7 @@ import {
   type CashFlowAnalysisOutput,
 } from "@/ai/flows/cash-flow-analyzer-flow";
 import { useToast } from "@/hooks/use-toast";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -45,47 +46,47 @@ type AnalysisType = "income-statement" | "balance-sheet" | "cash-flow";
 
 export default function FinancialReportReader() {
   const { toast } = useToast();
-  const [stockInput, setStockInput] = useState("");
-  const [incomeStatementAnalysis, setIncomeStatementAnalysis] = useState<FinancialReportAnalysisOutput | null>(null);
-  const [balanceSheetAnalysis, setBalanceSheetAnalysis] = useState<BalanceSheetAnalysisOutput | null>(null);
-  const [cashFlowAnalysis, setCashFlowAnalysis] = useState<CashFlowAnalysisOutput | null>(null);
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing } = useContext(StockContext);
+
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
   const [analysisType, setAnalysisType] = useState<AnalysisType>("income-statement");
   const [submittedAnalysisType, setSubmittedAnalysisType] = useState<AnalysisType | null>(null);
 
+  const incomeStatementAnalysis = analysisResults['financial-report'] as FinancialReportAnalysisOutput | null;
+  const balanceSheetAnalysis = analysisResults['balance-sheet'] as BalanceSheetAnalysisOutput | null;
+  const cashFlowAnalysis = analysisResults['cash-flow'] as CashFlowAnalysisOutput | null;
 
-  const handleAnalysis = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stockInput.trim()) {
+  const handleAnalysis = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!stock) {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入股票代號或公司名稱。",
+        description: "請先在「AI 快速了解股票」分頁輸入股票代號。",
       });
       return;
     }
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setIncomeStatementAnalysis(null);
-    setBalanceSheetAnalysis(null);
-    setCashFlowAnalysis(null);
     setSubmittedAnalysisType(analysisType);
 
     try {
-      if (analysisType === 'income-statement') {
-        const result = await analyzeFinancialReport({ stock: stockInput });
-        setIncomeStatementAnalysis(result);
-      } else if (analysisType === 'balance-sheet') {
-        const result = await analyzeBalanceSheet({ stock: stockInput });
-        setBalanceSheetAnalysis(result);
-      } else {
-        const result = await analyzeCashFlow({ stock: stockInput });
-        setCashFlowAnalysis(result);
+      if (analysisType === 'income-statement' && !incomeStatementAnalysis) {
+        const result = await analyzeFinancialReport({ stock });
+        setAnalysisResult('financial-report', result);
+      } else if (analysisType === 'balance-sheet' && !balanceSheetAnalysis) {
+        const result = await analyzeBalanceSheet({ stock });
+        setAnalysisResult('balance-sheet', result);
+      } else if (analysisType === 'cash-flow' && !cashFlowAnalysis){
+        const result = await analyzeCashFlow({ stock });
+        setAnalysisResult('cash-flow', result);
       }
     } catch (error) {
       console.error("Error analyzing financial report:", error);
+      const errorKey = analysisType === 'income-statement' ? 'financial-report' : analysisType;
+      setAnalysisResult(errorKey, { error: '分析失敗' });
       toast({
         variant: "destructive",
         title: "分析失敗",
@@ -96,6 +97,17 @@ export default function FinancialReportReader() {
     }
   };
 
+  useEffect(() => {
+    if (stock && hasAnalyzed) {
+      handleAnalysis();
+    }
+  }, [analysisType, stock, hasAnalyzed]);
+  
+  useEffect(() => {
+    setHasAnalyzed(false);
+    setSubmittedAnalysisType(null);
+  }, [stock]);
+
   const getScoreColor = (score: number) => {
     if (score >= 80) return "bg-green-500";
     if (score >= 60) return "bg-yellow-500";
@@ -104,11 +116,12 @@ export default function FinancialReportReader() {
 
   const renderIncomeStatementAnalysis = () => {
     if (!incomeStatementAnalysis) return null;
+    if ('error' in incomeStatementAnalysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入損益表分析。</CardContent></Card>;
 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{stockInput} 損益表分析</CardTitle>
+          <CardTitle>{stock} 損益表分析</CardTitle>
           <CardDescription>
             {incomeStatementAnalysis.analysis.summary}
           </CardDescription>
@@ -200,11 +213,12 @@ export default function FinancialReportReader() {
 
   const renderBalanceSheetAnalysis = () => {
     if (!balanceSheetAnalysis) return null;
+    if ('error' in balanceSheetAnalysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入資產負債表分析。</CardContent></Card>;
 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{stockInput} 資產負債表分析</CardTitle>
+          <CardTitle>{stock} 資產負債表分析</CardTitle>
           <CardDescription>
             {balanceSheetAnalysis.analysis.financialHealth}
           </CardDescription>
@@ -288,11 +302,12 @@ export default function FinancialReportReader() {
 
   const renderCashFlowAnalysis = () => {
     if (!cashFlowAnalysis) return null;
+    if ('error' in cashFlowAnalysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入現金流量表分析。</CardContent></Card>;
 
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{stockInput} 現金流量表分析</CardTitle>
+          <CardTitle>{stock} 現金流量表分析</CardTitle>
           <CardDescription>
             {cashFlowAnalysis.analysis.freeCashFlow}
           </CardDescription>
@@ -375,13 +390,13 @@ export default function FinancialReportReader() {
   }
 
   const renderAnalysisResult = () => {
-    if (!hasAnalyzed) {
-      return (
+    if (!stock) {
+       return (
         <Card>
           <CardHeader>
-            <CardTitle>分析結果</CardTitle>
+            <CardTitle>AI 幫你讀財報</CardTitle>
             <CardDescription>
-              輸入股票代號或公司名稱後，選擇分析類型並點擊「開始分析」以查看結果。
+              請先至「AI 快速了解股票」分頁輸入股票代號並進行分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -391,7 +406,23 @@ export default function FinancialReportReader() {
       );
     }
 
-    if (isLoading) {
+    if (!hasAnalyzed) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>分析結果</CardTitle>
+            <CardDescription>
+              選擇分析類型並點擊「開始分析」以查看 {stock} 的財報。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center text-muted-foreground">
+            尚無分析結果
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (isLoading || (isAnalyzing && !incomeStatementAnalysis && !balanceSheetAnalysis && !cashFlowAnalysis)) {
       return (
         <Card>
           <CardHeader>
@@ -426,29 +457,11 @@ export default function FinancialReportReader() {
         <CardHeader>
           <CardTitle>AI 幫你讀財報</CardTitle>
           <CardDescription>
-            輸入股票代號或公司名稱，AI 將為您分析財報。
+            AI 將為您分析 {stock ? `${stock} 的` : ''} 財報。請選擇要分析的報表類型。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAnalysis} className="space-y-4">
-            <div className="flex w-full max-w-lg items-center space-x-2">
-              <Input
-                type="text"
-                placeholder="例如：2330 或 台積電"
-                className="flex-1"
-                value={stockInput}
-                onChange={(e) => setStockInput(e.target.value)}
-                disabled={isLoading}
-              />
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Search />
-                )}
-                開始分析
-              </Button>
-            </div>
             <RadioGroup
               defaultValue="income-statement"
               className="flex flex-wrap items-center gap-x-4 gap-y-2"
@@ -468,6 +481,14 @@ export default function FinancialReportReader() {
                 <Label htmlFor="cash-flow">現金流量表分析</Label>
               </div>
             </RadioGroup>
+             <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
+                {isLoading || isAnalyzing ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <Search />
+                )}
+                開始分析
+              </Button>
           </form>
         </CardContent>
       </Card>

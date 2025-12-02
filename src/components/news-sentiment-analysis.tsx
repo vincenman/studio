@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Loader2, Search } from "lucide-react";
 import {
   analyzeNewsSentiment,
   type NewsSentimentAnalysisOutput,
 } from "@/ai/flows/news-sentiment-analyzer-flow";
 import { useToast } from "@/hooks/use-toast";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ import {
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -33,33 +33,34 @@ type Sentiment = "Positive" | "Negative" | "Neutral";
 
 export default function NewsSentimentAnalysis() {
   const { toast } = useToast();
-  const [stockInput, setStockInput] = useState("");
-  const [analysis, setAnalysis] = useState<NewsSentimentAnalysisOutput | null>(
-    null
-  );
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing } = useContext(StockContext);
+  
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
 
-  const handleAnalysis = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stockInput.trim()) {
+  const analysis = analysisResults['news-sentiment'] as NewsSentimentAnalysisOutput | null;
+
+  const handleAnalysis = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!stock) {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入股票代號或公司名稱。",
+        description: "請先在「AI 快速了解股票」分頁輸入股票代號。",
       });
       return;
     }
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setAnalysis(null);
+    setAnalysisResult('news-sentiment', null);
 
     try {
-      const result = await analyzeNewsSentiment({ stock: stockInput });
-      setAnalysis(result);
+      const result = await analyzeNewsSentiment({ stock });
+      setAnalysisResult('news-sentiment', result);
     } catch (error) {
       console.error("Error analyzing news sentiment:", error);
+      setAnalysisResult('news-sentiment', { error: '分析失敗' });
       toast({
         variant: "destructive",
         title: "分析失敗",
@@ -69,6 +70,10 @@ export default function NewsSentimentAnalysis() {
       setIsLoading(false);
     }
   };
+  
+  useEffect(() => {
+    setHasAnalyzed(false);
+  }, [stock]);
 
   const getBadgeVariant = (sentiment: Sentiment) => {
     switch (sentiment) {
@@ -93,13 +98,13 @@ export default function NewsSentimentAnalysis() {
   };
 
   const renderAnalysisResult = () => {
-    if (!hasAnalyzed) {
+    if (!stock) {
       return (
         <Card>
           <CardHeader>
-            <CardTitle>分析結果</CardTitle>
+            <CardTitle>AI 新聞情緒分析</CardTitle>
             <CardDescription>
-              輸入股票代號或關鍵字後點擊「分析新聞」以查看結果。
+               請先至「AI 快速了解股票」分頁輸入股票代號並進行分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -109,7 +114,23 @@ export default function NewsSentimentAnalysis() {
       );
     }
 
-    if (isLoading) {
+    if (!hasAnalyzed) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>分析結果</CardTitle>
+            <CardDescription>
+              點擊「分析新聞」以查看 {stock} 的新聞情緒。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center text-muted-foreground">
+            尚無分析結果
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (isLoading || (isAnalyzing && !analysis)) {
       return (
         <Card>
           <CardHeader>
@@ -126,6 +147,8 @@ export default function NewsSentimentAnalysis() {
     }
 
     if (analysis) {
+       if ('error' in analysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入新聞情緒分析。</CardContent></Card>;
+
       const chartData = [
         { name: "正面", value: analysis.sentimentProportions.positive, fill: "hsl(var(--chart-2))" },
         { name: "中性", value: analysis.sentimentProportions.neutral, fill: "hsl(var(--muted))" },
@@ -137,7 +160,7 @@ export default function NewsSentimentAnalysis() {
       return (
         <Card>
           <CardHeader>
-            <CardTitle>{stockInput} - 新聞情緒分析</CardTitle>
+            <CardTitle>{stock} - 新聞情緒分析</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
@@ -209,25 +232,17 @@ export default function NewsSentimentAnalysis() {
 
   return (
     <div className="space-y-6">
-      <Card>
+       <Card>
         <CardHeader>
           <CardTitle>AI 新聞情緒分析</CardTitle>
           <CardDescription>
-            輸入股票代號或關鍵字，AI 將分析相關新聞，並判斷市場情緒。
+            AI 將分析 {stock ? `${stock} 的` : ''} 相關新聞，並判斷市場情緒。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAnalysis} className="flex w-full max-w-lg items-center space-x-2">
-            <Input
-              type="text"
-              placeholder="例如：2330 或 台積電"
-              className="flex-1"
-              value={stockInput}
-              onChange={(e) => setStockInput(e.target.value)}
-              disabled={isLoading}
-            />
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? (
+            <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
+              {isLoading || isAnalyzing ? (
                 <Loader2 className="animate-spin" />
               ) : (
                 <Search className="mr-2 h-4 w-4" />

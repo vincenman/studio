@@ -1,0 +1,142 @@
+'use client';
+
+import { useContext, useMemo } from 'react';
+import { StockContext } from '@/contexts/stock-context';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const SCORE_CONFIG = {
+    'quick-view': { name: '投資潛力', weight: 0.2 },
+    'financial-report': { name: '損益表現', weight: 0.15 },
+    'balance-sheet': { name: '資產健康', weight: 0.15 },
+    'cash-flow': { name: '現金流狀況', weight: 0.15 },
+    'news-sentiment': { name: '新聞情緒', weight: 0.1, transform: (val: number) => val * 10 },
+    'technical-analysis': { name: '技術面', weight: 0.1 },
+    'risk-assessment': { name: '風險水平', weight: 0.15, inverse: true },
+};
+
+export default function ComprehensiveDashboard() {
+  const { stock, analysisResults, isAnalyzing, quickViewResult } = useContext(StockContext);
+
+  const { totalScore, individualScores } = useMemo(() => {
+    const scores: { name: string, score: number, weight: number }[] = [];
+    let totalWeightedScore = 0;
+    let totalWeight = 0;
+
+    const allResults = { ...analysisResults, 'quick-view': quickViewResult };
+
+    for (const key in SCORE_CONFIG) {
+        const config = SCORE_CONFIG[key as keyof typeof SCORE_CONFIG];
+        const result = allResults[key as keyof typeof allResults];
+
+        if (result && 'score' in result && typeof result.score === 'number') {
+            let score = result.score;
+            if (config.transform) {
+                score = config.transform(score);
+            }
+            if (config.inverse) {
+                score = 100 - score;
+            }
+            scores.push({ name: config.name, score, weight: config.weight });
+            totalWeightedScore += score * config.weight;
+            totalWeight += config.weight;
+        } else if (key === 'news-sentiment' && result && 'sentimentScore' in result && typeof result.sentimentScore === 'number') {
+            // Special handling for news sentiment score which is 0-10
+            const score = result.sentimentScore * 10;
+            scores.push({ name: config.name, score, weight: config.weight });
+            totalWeightedScore += score * config.weight;
+            totalWeight += config.weight;
+        }
+    }
+    
+    const finalScore = totalWeight > 0 ? Math.round(totalWeightedScore / totalWeight) : 0;
+    
+    return { totalScore: finalScore, individualScores: scores };
+  }, [analysisResults, quickViewResult]);
+
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return 'bg-green-500';
+    if (score >= 60) return 'bg-yellow-500';
+    return 'bg-red-500';
+  };
+
+  if (!stock) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>歡迎來到綜合儀表板</CardTitle>
+          <CardDescription>
+            請先至「AI 快速了解股票」分頁輸入股票代號並進行分析，這裡將會顯示該股票的綜合評分。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="text-center text-muted-foreground">
+          等待分析...
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isAnalyzing && individualScores.length === 0) {
+      return (
+        <Card>
+            <CardHeader>
+                <CardTitle>正在為 {stock} 產生綜合儀表板...</CardTitle>
+                <CardDescription>AI 正在從各個面向分析這支股票，請稍候。</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                 <Skeleton className="h-24 w-full" />
+                 <Skeleton className="h-8 w-full" />
+                 <Skeleton className="h-8 w-full" />
+                 <Skeleton className="h-8 w-full" />
+                 <Skeleton className="h-8 w-full" />
+            </CardContent>
+        </Card>
+      )
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="text-center">
+        <CardHeader>
+          <CardTitle className="text-3xl">{stock} - AI 綜合潛力總分</CardTitle>
+          <CardDescription>此分數由 AI 綜合基本面、技術面、新聞情緒、風險等多個維度計算得出。</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div
+            className={`mx-auto flex h-48 w-48 items-center justify-center rounded-full border-8 ${
+              totalScore >= 80 ? 'border-green-500' : totalScore >= 60 ? 'border-yellow-500' : 'border-red-500'
+            }`}
+          >
+            <span className="text-6xl font-bold">{totalScore}</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>各項分析分數</CardTitle>
+          <CardDescription>以下為各個分析模組的獨立評分。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            {isAnalyzing && <div className="text-sm text-muted-foreground">正在更新部分資料...</div>}
+            {individualScores.length > 0 ? (
+                individualScores.map(({ name, score }) => (
+                    <div key={name} className="space-y-1">
+                        <div className="flex justify-between items-center text-sm">
+                        <span>{name}</span>
+                        <span className="font-semibold">{Math.round(score)}</span>
+                        </div>
+                        <Progress value={score} indicatorClassName={getScoreColor(score)} className="h-2" />
+                    </div>
+                ))
+            ) : (
+                <div className="text-center text-muted-foreground">
+                    {!isAnalyzing && "沒有足夠的數據來計算綜合分數。請嘗試分析更多面向。"}
+                </div>
+            )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

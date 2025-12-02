@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Loader2, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   assessRisk,
   type RiskAssessmentOutput,
 } from "@/ai/flows/risk-assessment-flow";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,38 +18,40 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "./ui/separator";
 import { Progress } from "./ui/progress";
 
 export default function RiskAssessment() {
   const { toast } = useToast();
-  const [stockInput, setStockInput] = useState("");
-  const [analysis, setAnalysis] = useState<RiskAssessmentOutput | null>(null);
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing } = useContext(StockContext);
+
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
 
-  const handleAnalysis = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stockInput.trim()) {
+  const analysis = analysisResults['risk-assessment'] as RiskAssessmentOutput | null;
+
+  const handleAnalysis = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!stock) {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入股票代號或公司名稱。",
+        description: "請先在「AI 快速了解股票」分頁輸入股票代號。",
       });
       return;
     }
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setAnalysis(null);
+    setAnalysisResult('risk-assessment', null);
 
     try {
-      const result = await assessRisk({ stock: stockInput });
-      setAnalysis(result);
+      const result = await assessRisk({ stock });
+      setAnalysisResult('risk-assessment', result);
     } catch (error) {
       console.error("Error assessing risk:", error);
+      setAnalysisResult('risk-assessment', { error: '分析失敗' });
       toast({
         variant: "destructive",
         title: "分析失敗",
@@ -58,6 +61,10 @@ export default function RiskAssessment() {
       setIsLoading(false);
     }
   };
+  
+  useEffect(() => {
+    setHasAnalyzed(false);
+  }, [stock]);
 
   const getScoreColor = (score: number) => {
     if (score <= 30) return "bg-green-500";
@@ -81,13 +88,29 @@ export default function RiskAssessment() {
   );
 
   const renderAnalysisResult = () => {
+    if (!stock) {
+       return (
+        <Card>
+          <CardHeader>
+            <CardTitle>AI 風險評估</CardTitle>
+            <CardDescription>
+               請先至「AI 快速了解股票」分頁輸入股票代號並進行分析。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center text-muted-foreground">
+            尚無評估結果
+          </CardContent>
+        </Card>
+      );
+    }
+    
     if (!hasAnalyzed) {
       return (
         <Card>
           <CardHeader>
             <CardTitle>分析結果</CardTitle>
             <CardDescription>
-              輸入股票代號或公司名稱後，點擊「開始評估」以查看結果。
+              點擊「開始評估」以查看 {stock} 的風險評估。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -97,7 +120,7 @@ export default function RiskAssessment() {
       );
     }
 
-    if (isLoading) {
+    if (isLoading || (isAnalyzing && !analysis)) {
       return (
         <Card>
           <CardHeader>
@@ -114,10 +137,12 @@ export default function RiskAssessment() {
     }
 
     if (analysis) {
+       if ('error' in analysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入風險評估。</CardContent></Card>;
+      
       return (
         <Card>
           <CardHeader>
-            <CardTitle>{stockInput} 投資風險評估</CardTitle>
+            <CardTitle>{stock} 投資風險評估</CardTitle>
             <CardDescription>AI 對該股票的綜合風險評級為 <span className="font-bold text-lg">{analysis.scores.overallRisk}</span> 分 (分數越高風險越大)。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -155,7 +180,7 @@ export default function RiskAssessment() {
         <CardHeader>
           <CardTitle>AI 風險評估</CardTitle>
           <CardDescription>
-            輸入股票代號，AI 將評估其投資風險並提供管理建議。
+            AI 將評估 {stock ? `${stock} 的` : ''} 投資風險並提供管理建議。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -163,16 +188,8 @@ export default function RiskAssessment() {
             onSubmit={handleAnalysis}
             className="flex w-full max-w-lg items-center space-x-2"
           >
-            <Input
-              type="text"
-              placeholder="例如：2330 或 台積電"
-              className="flex-1"
-              value={stockInput}
-              onChange={(e) => setStockInput(e.target.value)}
-              disabled={isLoading}
-            />
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+            <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
+              {isLoading || isAnalyzing ? <Loader2 className="animate-spin" /> : <Search />}
               開始評估
             </Button>
           </form>

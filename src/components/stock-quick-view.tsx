@@ -1,14 +1,14 @@
 
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
+import { useState, useContext } from "react";
 import { Search, Loader2 } from "lucide-react";
 import {
   analyzeStock,
   type StockAnalysisOutput,
 } from "@/ai/flows/stock-analyzer-flow";
 import { useToast } from "@/hooks/use-toast";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,10 +25,16 @@ import { Progress } from "./ui/progress";
 
 export default function StockQuickView() {
   const { toast } = useToast();
+  const { 
+    setStock, 
+    setAnalysisResult, 
+    quickViewResult: analysis, 
+    setQuickViewResult: setAnalysis, 
+    isAnalyzing: isLoading,
+    setIsAnalyzing: setIsLoading,
+  } = useContext(StockContext);
 
   const [stockInput, setStockInput] = useState("");
-  const [analysis, setAnalysis] = useState<StockAnalysisOutput | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
 
   const handleAnalysis = async (e: React.FormEvent) => {
@@ -41,14 +47,17 @@ export default function StockQuickView() {
       });
       return;
     }
-
+    
+    setStock(stockInput);
     setIsLoading(true);
     setHasAnalyzed(true);
     setAnalysis(null);
+    setAnalysisResult('quick-view', null);
 
     try {
       const result = await analyzeStock({ stock: stockInput });
       setAnalysis(result);
+      setAnalysisResult('quick-view', result);
     } catch (error) {
       console.error("Error analyzing stock:", error);
       toast({
@@ -56,6 +65,7 @@ export default function StockQuickView() {
         title: "分析失敗",
         description: "無法取得分析結果，請稍後再試。",
       });
+       setAnalysisResult('quick-view', { error: '分析失敗' });
     } finally {
       setIsLoading(false);
     }
@@ -68,7 +78,7 @@ export default function StockQuickView() {
   };
 
   const renderAnalysisResult = () => {
-    if (!hasAnalyzed) {
+    if (!hasAnalyzed && !analysis) {
       return (
         <Card>
           <CardHeader>
@@ -109,7 +119,7 @@ export default function StockQuickView() {
       return (
         <Card>
           <CardHeader>
-            <CardTitle>{stockInput} 公司分析</CardTitle>
+            <CardTitle>{stockInput || 'N/A'} 公司分析</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
@@ -169,7 +179,7 @@ export default function StockQuickView() {
         <CardHeader>
           <CardTitle>AI 快速了解股票</CardTitle>
           <CardDescription>
-            輸入股票代號或公司名稱，AI 將為您快速摘要重點資訊。
+            輸入股票代號或公司名稱，AI 將為您快速摘要重點資訊。點擊分析後，所有分頁將同步更新。
           </CardDescription>
         </CardHeader>
         <CardContent>

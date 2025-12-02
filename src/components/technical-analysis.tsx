@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useContext, useEffect } from "react";
 import { Loader2, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   analyzeTechnicalIndicators,
   type TechnicalAnalysisOutput,
 } from "@/ai/flows/technical-analysis-flow";
+import { StockContext } from "@/contexts/stock-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -32,31 +32,34 @@ import { Progress } from "./ui/progress";
 
 export default function TechnicalAnalysis() {
   const { toast } = useToast();
-  const [stockInput, setStockInput] = useState("");
-  const [analysis, setAnalysis] = useState<TechnicalAnalysisOutput | null>(null);
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing } = useContext(StockContext);
+  
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
+  
+  const analysis = analysisResults['technical-analysis'] as TechnicalAnalysisOutput | null;
 
-  const handleAnalysis = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!stockInput.trim()) {
+  const handleAnalysis = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!stock) {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入股票代號或公司名稱。",
+        description: "請先在「AI 快速了解股票」分頁輸入股票代號。",
       });
       return;
     }
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setAnalysis(null);
+    setAnalysisResult('technical-analysis', null);
 
     try {
-      const result = await analyzeTechnicalIndicators({ stock: stockInput });
-      setAnalysis(result);
+      const result = await analyzeTechnicalIndicators({ stock });
+      setAnalysisResult('technical-analysis', result);
     } catch (error) {
       console.error("Error analyzing technical indicators:", error);
+      setAnalysisResult('technical-analysis', { error: '分析失敗' });
       toast({
         variant: "destructive",
         title: "分析失敗",
@@ -67,6 +70,10 @@ export default function TechnicalAnalysis() {
     }
   };
   
+  useEffect(() => {
+    setHasAnalyzed(false);
+  }, [stock]);
+  
   const getScoreColor = (score: number) => {
     if (score >= 70) return "bg-green-500";
     if (score >= 40) return "bg-yellow-500";
@@ -74,13 +81,13 @@ export default function TechnicalAnalysis() {
   };
 
   const renderAnalysisResult = () => {
-    if (!hasAnalyzed) {
-      return (
+    if (!stock) {
+       return (
         <Card>
           <CardHeader>
-            <CardTitle>分析結果</CardTitle>
+            <CardTitle>AI 技術指標分析</CardTitle>
             <CardDescription>
-              輸入股票代號或公司名稱後，點擊「開始分析」以查看結果。
+              請先至「AI 快速了解股票」分頁輸入股票代號並進行分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -90,7 +97,23 @@ export default function TechnicalAnalysis() {
       );
     }
 
-    if (isLoading) {
+    if (!hasAnalyzed) {
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>分析結果</CardTitle>
+            <CardDescription>
+              點擊「開始分析」以查看 {stock} 的技術指標。
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center text-muted-foreground">
+            尚無分析結果
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (isLoading || (isAnalyzing && !analysis)) {
       return (
         <Card>
           <CardHeader>
@@ -106,10 +129,12 @@ export default function TechnicalAnalysis() {
     }
 
     if (analysis) {
+       if ('error' in analysis) return <Card><CardHeader><CardTitle>分析失敗</CardTitle></CardHeader><CardContent>無法載入技術指標分析。</CardContent></Card>;
+      
       return (
         <Card>
           <CardHeader>
-            <CardTitle>{stockInput} 技術指標分析</CardTitle>
+            <CardTitle>{stock} 技術指標分析</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
@@ -210,7 +235,7 @@ export default function TechnicalAnalysis() {
         <CardHeader>
           <CardTitle>AI 技術指標分析</CardTitle>
           <CardDescription>
-            輸入股票代號，AI 將為您分析常用技術指標，並提供買賣建議。
+            AI 將為您分析 {stock ? `${stock} 的` : ''} 常用技術指標，並提供買賣建議。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -218,16 +243,8 @@ export default function TechnicalAnalysis() {
             onSubmit={handleAnalysis}
             className="flex w-full max-w-lg items-center space-x-2"
           >
-            <Input
-              type="text"
-              placeholder="例如：2330 或 台積電"
-              className="flex-1"
-              value={stockInput}
-              onChange={(e) => setStockInput(e.target.value)}
-              disabled={isLoading}
-            />
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? <Loader2 className="animate-spin" /> : <Search />}
+            <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
+              {isLoading || isAnalyzing ? <Loader2 className="animate-spin" /> : <Search />}
               開始分析
             </Button>
           </form>
