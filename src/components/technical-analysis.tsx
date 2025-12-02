@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "./ui/table";
 import { Separator } from "./ui/separator";
+import { Progress } from "./ui/progress";
 
 export default function TechnicalAnalysis() {
   const { toast } = useToast();
@@ -64,6 +65,12 @@ export default function TechnicalAnalysis() {
     } finally {
       setIsLoading(false);
     }
+  };
+  
+  const getScoreColor = (score: number) => {
+    if (score >= 70) return "bg-green-500";
+    if (score >= 40) return "bg-yellow-500";
+    return "bg-red-500";
   };
 
   const renderAnalysisResult = () => {
@@ -105,6 +112,17 @@ export default function TechnicalAnalysis() {
             <CardTitle>{stockInput} 技術指標分析</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
+            <div>
+              <h3 className="font-semibold mb-2">【AI 技術面分數】</h3>
+              <p className="text-xs text-muted-foreground mb-2">此分數由 AI 根據RSI、MACD及移動平均線等綜合技術指標生成。</p>
+              <div className="flex items-center gap-4">
+                <Progress value={analysis.score} className="w-full h-4" indicatorClassName={getScoreColor(analysis.score)} />
+                <span className="text-2xl font-bold">{analysis.score}</span>
+              </div>
+            </div>
+            
+            <Separator />
+            
             <div>
               <h3 className="font-semibold mb-2 text-lg">指標數據</h3>
               <div className="border rounded-lg">
