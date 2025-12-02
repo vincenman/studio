@@ -60,6 +60,8 @@ const technicalAnalysisFlow = ai.defineFlow(
 4. 綜合三個指標，給出買賣建議
 
 請用結構化的 JSON 格式，其中 tableData 的 value 欄位只需要數值， signal 欄位為訊號(例如: 超買, 黃金交叉, 多頭排列)。
+**重要提示**: 由於你無法訪問即時數據，指標數值應為基於你知識庫中的最新數據得出的近似值或典型值。
+
 最後，請根據綜合技術指標，給出一個 0 到 100 的**技術面分數**。分數越高代表技術面越強勢。`,
       output: {
         schema: TechnicalAnalysisOutputSchema,
