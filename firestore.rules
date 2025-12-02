@@ -4,11 +4,14 @@
  *
  * Data Structure:
  * - Public Data: '/stocks/**' is publicly readable by anyone but cannot be modified by clients.
+ * - User-Owned Data: '/searchHistory/{historyId}' is owned by individual users.
  *
  * Key Security Decisions:
  * - Public Read Access for Stocks: All stock-related information is public.
  * - No Client Writes for Stocks: Prevents unauthorized modification of core financial data.
- *
+ * - User Ownership of Search History: Users can create, read, and delete their own search history entries.
+ *   They cannot access or modify the history of other users. This is enforced by checking
+ *   that the 'userId' field in the document matches the authenticated user's UID.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -48,6 +51,38 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if false;
       }
+    }
+    
+    /**
+     * @description   Rules for the user's search history collection.
+     * @path          /searchHistory/{historyId}
+     */
+    match /searchHistory/{historyId} {
+      /**
+       * @description A user can create a search history entry if the entry's userId matches their own UID.
+       */
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      
+      /**
+       * @description A user can read a document if they are the owner.
+       */
+      allow get: if request.auth != null && resource.data.userId == request.auth.uid;
+      
+      /**
+       * @description Users can query their own search history. The client query MUST include
+       *              a `where("userId", "==", request.auth.uid)` clause.
+       */
+      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
+
+      /**
+       * @description A user can delete a document if they are the owner.
+       */
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      
+      /**
+       * @description Users cannot update history entries.
+       */
+      allow update: if false;
     }
   }
 }

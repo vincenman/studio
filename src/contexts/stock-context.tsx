@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useState, ReactNode, useEffect, useContext } from 'react';
+import React, { createContext, useState, ReactNode, useEffect } from 'react';
 import { type StockAnalysisOutput } from '@/ai/flows/stock-analyzer-flow';
 import { type FinancialReportAnalysisOutput } from '@/ai/flows/financial-report-analyzer-flow';
 import { type BalanceSheetAnalysisOutput } from '@/ai/flows/balance-sheet-analyzer-flow';
@@ -20,6 +20,9 @@ import { assessRisk } from '@/ai/flows/risk-assessment-flow';
 import { analyzeValuation } from '@/ai/flows/valuation-analysis-flow';
 import { useFirebase } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
+import type { HistoryEntry } from '@/components/searched-stock';
 
 type AnalysisResult = StockAnalysisOutput | FinancialReportAnalysisOutput | BalanceSheetAnalysisOutput | CashFlowAnalysisOutput | NewsSentimentAnalysisOutput | TechnicalAnalysisOutput | StockScreenerOutput | RiskAssessmentOutput | ValuationAnalysisOutput | { error: string } | null;
 
@@ -66,7 +69,7 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [analysisResults, setAnalysisResults] = useState<Record<string, AnalysisResult>>({});
   const [quickViewResult, setQuickViewResult] = useState<StockAnalysisOutput | { error: string } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const { auth, user, isUserLoading } = useFirebase();
+  const { auth, user, isUserLoading, firestore } = useFirebase();
 
   useEffect(() => {
     // If auth is ready, user is not logged in and not loading, sign in anonymously
@@ -74,6 +77,80 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       initiateAnonymousSignIn(auth);
     }
   }, [auth, user, isUserLoading]);
+
+  // This effect handles saving results to local storage and Firestore
+  useEffect(() => {
+    const allResults = { ...analysisResults, 'quick-view': quickViewResult };
+    const quickViewDone = allResults['quick-view'] && !('error' in allResults['quick-view']);
+    
+    // Check if the quick view analysis is done and we are not analyzing anymore.
+    if (quickViewDone && !isAnalyzing && stock && user) {
+        const individualScores = Object.entries(analysisResults)
+          .map(([key, result]) => {
+            const config = {
+                'financial-report': { name: '損益表現', weight: 0.15 },
+                'balance-sheet': { name: '資產健康', weight: 0.15 },
+                'cash-flow': { name: '現金流狀況', weight: 0.15 },
+                'news-sentiment': { name: '新聞情緒', weight: 0.1, transform: (val: number) => val * 10 },
+                'technical-analysis': { name: '技術面', weight: 0.1 },
+                'risk-assessment': { name: '風險水平', weight: 0.15, inverse: true },
+            }[key as keyof typeof config];
+            
+            if (config && result && 'score' in result && typeof result.score === 'number') {
+                let score = result.score;
+                if (config.transform) score = config.transform(score);
+                if (config.inverse) score = 100 - score;
+                return { name: config.name, score, weight: config.weight };
+            }
+             if (key === 'news-sentiment' && result && 'sentimentScore' in result && typeof result.sentimentScore === 'number') {
+                return { name: '新聞情緒', score: result.sentimentScore * 10, weight: 0.1 };
+            }
+            return null;
+          })
+          .filter(Boolean) as { name: string; score: number; weight: number }[];
+          
+        if (quickViewResult && 'score' in quickViewResult) {
+            individualScores.unshift({ name: '投資潛力', score: quickViewResult.score, weight: 0.2 });
+        }
+        
+        let totalWeightedScore = 0;
+        let totalWeight = 0;
+        individualScores.forEach(({ score, weight }) => {
+            totalWeightedScore += score * weight;
+            totalWeight += weight;
+        });
+        const overallScore = totalWeight > 0 ? Math.round(totalWeightedScore / totalWeight) : 0;
+
+        const newHistoryEntry: HistoryEntry = {
+            id: new Date().toISOString(),
+            stock: stock,
+            date: new Date().toISOString(),
+            overallScore: overallScore,
+            individualScores: individualScores,
+        };
+
+        // Save to Local Storage
+        try {
+            const history = JSON.parse(localStorage.getItem('stockSearchHistory') || '[]') as HistoryEntry[];
+            const updatedHistory = [newHistoryEntry, ...history];
+            localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+        } catch (error) {
+            console.error("Failed to save to localStorage:", error);
+        }
+
+        // Save to Firestore
+        if (firestore) {
+            const firestoreEntry = {
+              userId: user.uid,
+              stock: newHistoryEntry.stock,
+              date: newHistoryEntry.date,
+              overallScore: newHistoryEntry.overallScore,
+            };
+            const historyCollection = collection(firestore, 'searchHistory');
+            addDocumentNonBlocking(historyCollection, firestoreEntry);
+        }
+    }
+}, [isAnalyzing, analysisResults, quickViewResult, stock, user, firestore]);
 
 
   useEffect(() => {

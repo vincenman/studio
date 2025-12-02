@@ -39,7 +39,7 @@ export default function SearchedStock() {
       const storedHistory = localStorage.getItem('stockSearchHistory');
       if (storedHistory) {
         const parsedHistory = JSON.parse(storedHistory) as HistoryEntry[];
-        setHistory(parsedHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+        setHistory(parsedHistory);
       } else {
         setHistory([]);
       }
@@ -53,10 +53,12 @@ export default function SearchedStock() {
 
   useEffect(() => {
     loadHistory();
-    // Add event listener to update if another tab changes localStorage
-    window.addEventListener('storage', loadHistory);
+    const handleStorageChange = () => {
+      loadHistory();
+    };
+    window.addEventListener('storage', handleStorageChange);
     return () => {
-      window.removeEventListener('storage', loadHistory);
+      window.removeEventListener('storage', handleStorageChange);
     };
   }, [loadHistory]);
 
@@ -156,8 +158,8 @@ export default function SearchedStock() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
             <div>
-                <CardTitle>搜尋紀錄</CardTitle>
-                <CardDescription>您過去的股票分析紀錄。</CardDescription>
+                <CardTitle>搜尋紀錄 (Local)</CardTitle>
+                <CardDescription>儲存在您瀏覽器中的股票分析紀錄。</CardDescription>
             </div>
              <AlertDialog>
                 <AlertDialogTrigger asChild>
