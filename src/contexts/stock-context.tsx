@@ -39,8 +39,8 @@ interface StockContextType {
   setStockPrice: (price: number | null) => void;
   analysisResults: Record<string, AnalysisResult>;
   setAnalysisResult: (type: string, result: AnalysisResult) => void;
-  quickViewResult: StockAnalysisOutput | null;
-  setQuickViewResult: (result: StockAnalysisOutput | null) => void;
+  quickViewResult: StockAnalysisOutput | { error: string } | null;
+  setQuickViewResult: (result: StockAnalysisOutput | { error: string } | null) => void;
   isAnalyzing: boolean;
   setIsAnalyzing: (isAnalyzing: boolean) => void;
 }
@@ -62,7 +62,7 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [stock, setStock] = useState<string | null>(null);
   const [stockPrice, setStockPrice] = useState<number | null>(null);
   const [analysisResults, setAnalysisResults] = useState<Record<string, AnalysisResult>>({});
-  const [quickViewResult, setQuickViewResult] = useState<StockAnalysisOutput | null>(null);
+  const [quickViewResult, setQuickViewResult] = useState<StockAnalysisOutput | { error: string } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
@@ -92,6 +92,7 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         });
 
         await Promise.all(promises);
+        setIsAnalyzing(false);
       };
 
       runAllAnalyses();

@@ -1,10 +1,15 @@
 'use client';
 
-import { useContext, useMemo } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { StockContext } from '@/contexts/stock-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Loader2, Search } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { analyzeStock } from '@/ai/flows/stock-analyzer-flow';
 
 const SCORE_CONFIG = {
     'quick-view': { name: '投資潛力', weight: 0.2 },
@@ -17,7 +22,55 @@ const SCORE_CONFIG = {
 };
 
 export default function ComprehensiveDashboard() {
-  const { stock, analysisResults, isAnalyzing, quickViewResult } = useContext(StockContext);
+  const { 
+    stock, 
+    setStock,
+    analysisResults, 
+    isAnalyzing,
+    setIsAnalyzing,
+    quickViewResult,
+    setQuickViewResult,
+    setAnalysisResult,
+  } = useContext(StockContext);
+  
+  const [stockInput, setStockInput] = useState("");
+  const { toast } = useToast();
+
+  const handleAnalysis = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stockInput.trim()) {
+      toast({
+        variant: "destructive",
+        title: "錯誤",
+        description: "請輸入股票代號或公司名稱。",
+      });
+      return;
+    }
+    
+    setStock(stockInput);
+    setIsAnalyzing(true);
+    setQuickViewResult(null);
+    setAnalysisResult('quick-view', null);
+
+    try {
+      const result = await analyzeStock({ stock: stockInput });
+      setQuickViewResult(result);
+      setAnalysisResult('quick-view', result);
+    } catch (error) {
+      console.error("Error analyzing stock:", error);
+      toast({
+        variant: "destructive",
+        title: "分析失敗",
+        description: "無法取得分析結果，請稍後再試。",
+      });
+       setAnalysisResult('quick-view', { error: '分析失敗' });
+       // Still trigger other analyses even if quick view fails
+       setIsAnalyzing(true);
+    } finally {
+      // Let the context handle turning this off after all analyses are done
+    }
+  };
+
 
   const { totalScore, individualScores } = useMemo(() => {
     const scores: { name: string, score: number, weight: number }[] = [];
@@ -61,42 +114,69 @@ export default function ComprehensiveDashboard() {
     return 'bg-red-500';
   };
 
-  if (!stock) {
-    return (
-      <Card>
+  const renderInitialState = () => (
+     <Card>
         <CardHeader>
-          <CardTitle>歡迎來到綜合儀表板</CardTitle>
+          <CardTitle>歡迎來到 AI 股票洞察</CardTitle>
           <CardDescription>
-            請先至「AI 快速了解股票」分頁輸入股票代號並進行分析，這裡將會顯示該股票的綜合評分。
+            輸入股票代號或公司名稱，AI 將為您進行全方位的分析。
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-center text-muted-foreground">
-          等待分析...
+        <CardContent>
+           <form
+            onSubmit={handleAnalysis}
+            className="flex w-full max-w-lg items-center space-x-2"
+          >
+            <Input
+              type="text"
+              placeholder="例如：2330 或 台積電"
+              className="flex-1"
+              value={stockInput}
+              onChange={(e) => setStockInput(e.target.value)}
+              disabled={isAnalyzing}
+            />
+            <Button type="submit" disabled={isAnalyzing}>
+              {isAnalyzing ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Search />
+              )}
+              分析
+            </Button>
+          </form>
         </CardContent>
       </Card>
-    );
-  }
+  );
 
+  if (!stock) {
+    return renderInitialState();
+  }
+  
   if (isAnalyzing && individualScores.length === 0) {
       return (
-        <Card>
-            <CardHeader>
-                <CardTitle>正在為 {stock} 產生綜合儀表板...</CardTitle>
-                <CardDescription>AI 正在從各個面向分析這支股票，請稍候。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                 <Skeleton className="h-24 w-full" />
-                 <Skeleton className="h-8 w-full" />
-                 <Skeleton className="h-8 w-full" />
-                 <Skeleton className="h-8 w-full" />
-                 <Skeleton className="h-8 w-full" />
-            </CardContent>
-        </Card>
+        <div className="space-y-6">
+            {renderInitialState()}
+            <Card>
+                <CardHeader>
+                    <CardTitle>正在為 {stock} 產生綜合儀表板...</CardTitle>
+                    <CardDescription>AI 正在從各個面向分析這支股票，請稍候。</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <Skeleton className="h-24 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </CardContent>
+            </Card>
+        </div>
       )
   }
 
   return (
     <div className="space-y-6">
+       {renderInitialState()}
+
       <Card className="text-center">
         <CardHeader>
           <CardTitle className="text-3xl">{stock} - AI 綜合潛力總分</CardTitle>
