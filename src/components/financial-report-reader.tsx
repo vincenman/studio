@@ -11,6 +11,10 @@ import {
   analyzeBalanceSheet,
   type BalanceSheetAnalysisOutput,
 } from "@/ai/flows/balance-sheet-analyzer-flow";
+import {
+  analyzeCashFlow,
+  type CashFlowAnalysisOutput,
+} from "@/ai/flows/cash-flow-analyzer-flow";
 import { useToast } from "@/hooks/use-toast";
 
 import { Button } from "@/components/ui/button";
@@ -36,13 +40,14 @@ import { Separator } from "./ui/separator";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
 
-type AnalysisType = "income-statement" | "balance-sheet";
+type AnalysisType = "income-statement" | "balance-sheet" | "cash-flow";
 
 export default function FinancialReportReader() {
   const { toast } = useToast();
   const [stockInput, setStockInput] = useState("");
   const [incomeStatementAnalysis, setIncomeStatementAnalysis] = useState<FinancialReportAnalysisOutput | null>(null);
   const [balanceSheetAnalysis, setBalanceSheetAnalysis] = useState<BalanceSheetAnalysisOutput | null>(null);
+  const [cashFlowAnalysis, setCashFlowAnalysis] = useState<CashFlowAnalysisOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
   const [analysisType, setAnalysisType] = useState<AnalysisType>("income-statement");
@@ -64,15 +69,19 @@ export default function FinancialReportReader() {
     setHasAnalyzed(true);
     setIncomeStatementAnalysis(null);
     setBalanceSheetAnalysis(null);
+    setCashFlowAnalysis(null);
     setSubmittedAnalysisType(analysisType);
 
     try {
       if (analysisType === 'income-statement') {
         const result = await analyzeFinancialReport({ stock: stockInput });
         setIncomeStatementAnalysis(result);
-      } else {
+      } else if (analysisType === 'balance-sheet') {
         const result = await analyzeBalanceSheet({ stock: stockInput });
         setBalanceSheetAnalysis(result);
+      } else {
+        const result = await analyzeCashFlow({ stock: stockInput });
+        setCashFlowAnalysis(result);
       }
     } catch (error) {
       console.error("Error analyzing financial report:", error);
@@ -250,6 +259,85 @@ export default function FinancialReportReader() {
     );
   }
 
+  const renderCashFlowAnalysis = () => {
+    if (!cashFlowAnalysis) return null;
+
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{stockInput} 現金流量表分析</CardTitle>
+          <CardDescription>
+            {cashFlowAnalysis.analysis.freeCashFlow}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div>
+            <h3 className="font-semibold mb-2 text-lg">數據表格</h3>
+            <div className="border rounded-lg">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-bold">指標</TableHead>
+                    <TableHead className="text-right font-bold">數值</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {cashFlowAnalysis.tableData.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{row.indicator}</TableCell>
+                      <TableCell className="text-right">{row.value}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+          <Separator />
+          <div>
+            <h3 className="font-semibold mb-4 text-lg">綜合評價</h3>
+            <div className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">經營現金流</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {cashFlowAnalysis.analysis.operatingCashFlow}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">投資現金流</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {cashFlowAnalysis.analysis.investingCashFlow}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">融資現金流</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    {cashFlowAnalysis.analysis.financingCashFlow}
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <p className="text-xs text-muted-foreground">
+            免責聲明：此內容由 AI 生成，僅供參考，不構成任何投資建議。
+          </p>
+        </CardFooter>
+      </Card>
+    );
+  }
+
   const renderAnalysisResult = () => {
     if (!hasAnalyzed) {
       return (
@@ -289,7 +377,9 @@ export default function FinancialReportReader() {
     if (submittedAnalysisType === 'balance-sheet') {
       return renderBalanceSheetAnalysis();
     }
-
+    if (submittedAnalysisType === 'cash-flow') {
+      return renderCashFlowAnalysis();
+    }
 
     return null;
   };
@@ -325,7 +415,7 @@ export default function FinancialReportReader() {
             </div>
             <RadioGroup
               defaultValue="income-statement"
-              className="flex items-center space-x-4"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2"
               value={analysisType}
               onValueChange={(value: string) => setAnalysisType(value as AnalysisType)}
             >
@@ -336,6 +426,10 @@ export default function FinancialReportReader() {
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="balance-sheet" id="balance-sheet" />
                 <Label htmlFor="balance-sheet">資產負債表分析</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="cash-flow" id="cash-flow" />
+                <Label htmlFor="cash-flow">現金流量表分析</Label>
               </div>
             </RadioGroup>
           </form>
