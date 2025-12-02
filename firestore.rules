@@ -1,0 +1,77 @@
+/**
+ * Core Philosophy: This ruleset establishes a public, read-only data model for a stock information application.
+ * All data regarding stocks, their financial reports, and related news articles is considered public and can be
+ * read by any client, including unauthenticated users. All write operations (create, update, delete) are
+ * explicitly disabled for all clients to ensure data integrity. Data is expected to be managed by a trusted
+
+ * backend service or administrative process.
+ *
+ * Data Structure: The data is organized hierarchically. A top-level 'stocks' collection holds individual
+ * stock documents. Each stock document can contain 'financialReports' and 'newsArticles' subcollections,
+ * grouping related information for efficient querying.
+ *
+ * Key Security Decisions:
+ * - Public Read Access: All collections and subcollections are publicly readable to support the application's
+ *   primary function of displaying stock information.
+ * - No Client Writes: To prevent unauthorized modification or vandalism, all client-side write access is
+ *   globally disabled. This creates a secure, read-only data layer for the frontend application.
+ * - Authentication Not Required: Since all data is public and writes are disabled, user authentication is not
+ *   a prerequisite for accessing data.
+ *
+ * Denormalization for Authorization: Not applicable in this read-only model. If future requirements
+ * introduce user-specific features (e.g., premium reports), authorization data (like a list of authorized
+ * user IDs) would need to be denormalized onto the documents being secured.
+ *
+ * Structural Segregation: The hierarchical structure naturally segregates data by stock, but there is no
+ * distinction between public and private data within this model, as everything is treated as public.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description   Allows public read access to stock information but denies all write operations.
+     * @path          /stocks/{stockId}
+     * @allow         (get) Any user, signed in or not, can fetch a specific stock document.
+     * @deny          (create) A user attempts to add a new stock document.
+     * @principle     Publicly readable data. Disables all client-side writes to enforce administrative control.
+     */
+    match /stocks/{stockId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+
+      /**
+       * @description   Allows public read access to financial reports but denies all write operations.
+       * @path          /stocks/{stockId}/financialReports/{reportId}
+       * @allow         (get) Any user can fetch a financial report for a given stock.
+       * @deny          (update) A user attempts to modify an existing financial report.
+       * @principle     Publicly readable data. Subcollections inherit the security posture of the parent.
+       */
+      match /stocks/{stockId}/financialReports/{reportId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      /**
+       * @description   Allows public read access to news articles but denies all write operations.
+       * @path          /stocks/{stockId}/newsArticles/{articleId}
+       * @allow         (list) Any user can list all news articles for a given stock.
+       * @deny          (delete) A user attempts to delete a news article.
+       * @principle     Publicly readable data. Subcollections inherit the security posture of the parent.
+       */
+      match /stocks/{stockId}/newsArticles/{articleId} {
+        allow get: if true;
+        allow list: if true;
+        allow create: if false;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "Stock": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Stock",
+      "type": "object",
+      "description": "Represents a stock and its associated details.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the stock."
+        },
+        "ticker": {
+          "type": "string",
+          "description": "The stock ticker symbol (e.g., AAPL)."
+        },
+        "companyName": {
+          "type": "string",
+          "description": "The name of the company."
+        },
+        "industry": {
+          "type": "string",
+          "description": "The industry the company belongs to."
+        },
+        "sector": {
+          "type": "string",
+          "description": "The sector the company belongs to."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the company."
+        }
+      },
+      "required": [
+        "id",
+        "ticker",
+        "companyName"
+      ]
+    },
+    "FinancialReport": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FinancialReport",
+      "type": "object",
+      "description": "Represents a financial report for a specific stock and period.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the financial report."
+        },
+        "stockId": {
+          "type": "string",
+          "description": "Reference to Stock. (Relationship: Stock 1:N FinancialReport)"
+        },
+        "reportDate": {
+          "type": "string",
+          "description": "The date of the financial report.",
+          "format": "date-time"
+        },
+        "revenue": {
+          "type": "number",
+          "description": "The total revenue reported."
+        },
+        "netIncome": {
+          "type": "number",
+          "description": "The net income reported."
+        },
+        "earningsPerShare": {
+          "type": "number",
+          "description": "Earnings per share."
+        }
+      },
+      "required": [
+        "id",
+        "stockId",
+        "reportDate",
+        "revenue",
+        "netIncome"
+      ]
+    },
+    "NewsArticle": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "NewsArticle",
+      "type": "object",
+      "description": "Represents a news article related to a specific stock.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the news article."
+        },
+        "stockId": {
+          "type": "string",
+          "description": "Reference to Stock. (Relationship: Stock 1:N NewsArticle)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the news article."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL of the news article.",
+          "format": "uri"
+        },
+        "publicationDate": {
+          "type": "string",
+          "description": "The date the article was published.",
+          "format": "date-time"
+        },
+        "sentimentScore": {
+          "type": "number",
+          "description": "The sentiment score of the article (e.g., -1 to 1)."
+        }
+      },
+      "required": [
+        "id",
+        "stockId",
+        "title",
+        "url",
+        "publicationDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/stocks/{stockId}",
+        "definition": {
+          "entityName": "Stock",
+          "schema": {
+            "$ref": "#/backend/entities/Stock"
+          },
+          "description": "Stores information about individual stocks.",
+          "params": [
+            {
+              "name": "stockId",
+              "description": "The unique identifier for the stock."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stocks/{stockId}/financialReports/{reportId}",
+        "definition": {
+          "entityName": "FinancialReport",
+          "schema": {
+            "$ref": "#/backend/entities/FinancialReport"
+          },
+          "description": "Stores financial reports associated with a particular stock.",
+          "params": [
+            {
+              "name": "stockId",
+              "description": "The unique identifier for the stock."
+            },
+            {
+              "name": "reportId",
+              "description": "The unique identifier for the financial report."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stocks/{stockId}/newsArticles/{articleId}",
+        "definition": {
+          "entityName": "NewsArticle",
+          "schema": {
+            "$ref": "#/backend/entities/NewsArticle"
+          },
+          "description": "Stores news articles related to a specific stock.",
+          "params": [
+            {
+              "name": "stockId",
+              "description": "The unique identifier for the stock."
+            },
+            {
+              "name": "articleId",
+              "description": "The unique identifier for the news article."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to efficiently store and retrieve stock data, financial reports, and news articles. It follows a hierarchical approach, primarily utilizing path-based ownership for data organization.  Each Stock has associated FinancialReports and NewsArticles stored as subcollections. This ensures that related data is grouped together, simplifying queries and maintaining data integrity.\n\nKey design choices and their justifications:\n\n1.  **Stocks Collection:**  The `stocks` collection stores the basic stock information. There are no security concerns beyond administrative access to modify stock details, so no specific ownership or access control is applied at this level.\n\n2.  **FinancialReports Subcollection:** Each stock has a subcollection called `financialReports` to store financial reports related to the stock (`/stocks/{stockId}/financialReports/{reportId}`).  This structure leverages Firestore's hierarchical data model to group related reports with their corresponding stock, facilitating efficient data retrieval.\n\n3.  **NewsArticles Subcollection:** Similar to financial reports, news articles related to a stock are stored in a `newsArticles` subcollection under the `stocks` document (`/stocks/{stockId}/newsArticles/{articleId}`).  This ensures that news articles are easily accessible when viewing stock details.\n\n4.  **Authorization Independence:**  Authorization independence is not a major concern here, as there are no complex user-based access controls required. Data is primarily public. However, if we wanted to restrict access to Financial Reports to certain users, we would need to denormalize a list of authorized `userIds` into each financial report document. This would allow security rules to validate access without requiring `get()` calls.\n\n5.  **QAPs (Rules are not Filters):**  `list` operations are secure due to the segregation of data based on relationships (Stock 1:N FinancialReport and NewsArticle).  If more granular access control is required (e.g. premium users can see more data), authorization data would need to be added to the reports/articles.\n\n6.  **Scalability:** Firestore's scalability handles large volumes of data efficiently. Indexing will be configured to optimize queries based on `stockId`, `reportDate`, and `publicationDate`."
+  }
+}
