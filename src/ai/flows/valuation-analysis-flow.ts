@@ -1,0 +1,68 @@
+'use server';
+/**
+ * @fileOverview An AI agent for performing stock valuation analysis.
+ *
+ * - analyzeValuation - A function that handles the stock valuation process.
+ * - ValuationAnalysisInput - The input type for the analyzeValuation function.
+ * - ValuationAnalysisOutput - The return type for the analyzeValuation function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const ValuationAnalysisInputSchema = z.object({
+  stock: z.string().describe('要估值的股票名稱或代號。'),
+  price: z.number().describe('股票的當前市價。'),
+});
+export type ValuationAnalysisInput = z.infer<
+  typeof ValuationAnalysisInputSchema
+>;
+
+const ValuationAnalysisOutputSchema = z.object({
+  dcf: z.object({
+    analysis: z.string().describe('DCF模型的分析過程和結果。'),
+    value: z.number().describe('DCF模型計算出的每股價值。'),
+  }),
+  pe: z.object({
+    analysis: z.string().describe('P/E比率的分析，包括與行業平均的比較。'),
+    currentPE: z.string().describe('當前P/E比率的數值。'),
+  }),
+  peg: z.object({
+    analysis: z.string().describe('PEG比率的分析過程和結論。'),
+    pegRatio: z.string().describe('PEG比率的數值。'),
+  }),
+  conclusion: z.string().describe('綜合三種估值方法的最終投資建議（例如，值得買入、觀望、或被高估）。'),
+});
+export type ValuationAnalysisOutput = z.infer<
+  typeof ValuationAnalysisOutputSchema
+>;
+
+export async function analyzeValuation(
+  input: ValuationAnalysisInput
+): Promise<ValuationAnalysisOutput> {
+  return valuationAnalysisFlow(input);
+}
+
+const valuationAnalysisFlow = ai.defineFlow(
+  {
+    name: 'valuationAnalysisFlow',
+    inputSchema: ValuationAnalysisInputSchema,
+    outputSchema: ValuationAnalysisOutputSchema,
+  },
+  async (input) => {
+    const { output } = await ai.generate({
+      prompt: `請用三種方法估值 ${input.stock}：
+1. DCF模型：假設未來5年年增長率10%，折現率10%。請說明你的計算假設。
+2. P/E比率：${input.stock} 當前P/E是多少？與行業平均比較。
+3. PEG比率：計算PEG比率，判斷是否被高估。
+
+當前股價是$${input.price}，請綜合以上三種方法，判斷 ${input.stock} 是否值得買入。
+
+請以結構化的 JSON 格式提供結果。P/E 和 PEG 的數值請以字串形式提供。`,
+      output: {
+        schema: ValuationAnalysisOutputSchema,
+      },
+    });
+    return output!;
+  }
+);

@@ -7,3 +7,4 @@ import "./flows/news-sentiment-analyzer-flow";
 import "./flows/technical-analysis-flow";
 import "./flows/stock-screener-flow";
 import "./flows/risk-assessment-flow";
+import "./flows/valuation-analysis-flow";
