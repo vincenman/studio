@@ -73,7 +73,7 @@ export default function ComprehensiveDashboard() {
   };
 
   const { totalScore, individualScores } = useMemo(() => {
-    const scores: { name: string, score: number, weight: number }[] = [];
+    const scores: { name: string; score: number; weight: number }[] = [];
     let totalWeightedScore = 0;
     let totalWeight = 0;
 
@@ -115,6 +115,7 @@ export default function ComprehensiveDashboard() {
         stock: stock,
         date: new Date().toISOString(),
         overallScore: totalScore,
+        individualScores: individualScores,
       };
 
       try {

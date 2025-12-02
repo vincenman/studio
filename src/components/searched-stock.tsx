@@ -18,12 +18,15 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from './ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 export interface HistoryEntry {
   id: string;
   stock: string;
   date: string;
   overallScore: number;
+  individualScores: { name: string; score: number; weight: number }[];
 }
 
 export default function SearchedStock() {
@@ -57,7 +60,8 @@ export default function SearchedStock() {
     };
   }, [loadHistory]);
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation(); // Prevent accordion from toggling
     const updatedHistory = history.filter(entry => entry.id !== id);
     localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
     setHistory(updatedHistory);
@@ -66,6 +70,12 @@ export default function SearchedStock() {
   const clearHistory = () => {
     localStorage.removeItem('stockSearchHistory');
     setHistory([]);
+  };
+
+  const getScoreColorClass = (score: number) => {
+    if (score >= 80) return 'text-green-500';
+    if (score >= 60) return 'text-yellow-500';
+    return 'text-red-500';
   };
 
   const renderContent = () => {
@@ -81,27 +91,52 @@ export default function SearchedStock() {
 
     if (history.length > 0) {
       return (
-        <div className="space-y-2">
+        <Accordion type="single" collapsible className="w-full space-y-2">
           {history.map((entry) => (
-            <Card key={entry.id} className="flex justify-between items-center p-4">
-              <div className="text-left">
-                <p className="text-lg font-semibold">{entry.stock}</p>
-                <p className="text-sm text-muted-foreground">
-                  {format(new Date(entry.date), "yyyy年MM月dd日 HH:mm", { locale: zhTW })}
-                </p>
-              </div>
-              <div className="flex items-center gap-4">
-                 <div className="text-right">
-                    <span className="text-sm text-muted-foreground">綜合分數</span>
-                    <p className="text-2xl font-bold">{entry.overallScore}</p>
-                 </div>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(entry.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            </Card>
+            <AccordionItem value={entry.id} key={entry.id} className="border rounded-md px-4 bg-card">
+              <AccordionTrigger className="w-full hover:no-underline">
+                <div className="flex justify-between items-center w-full">
+                  <div className="text-left">
+                    <p className="text-lg font-semibold">{entry.stock}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {format(new Date(entry.date), "yyyy年MM月dd日 HH:mm", { locale: zhTW })}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                        <span className="text-sm text-muted-foreground">綜合分數</span>
+                        <p className={`text-2xl font-bold ${getScoreColorClass(entry.overallScore)}`}>{entry.overallScore}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive shrink-0" onClick={(e) => handleDelete(e, entry.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="pt-2">
+                  <h4 className="font-semibold mb-2">分數細項</h4>
+                   <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>項目</TableHead>
+                        <TableHead className="text-right">分數</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {entry.individualScores && entry.individualScores.map((item) => (
+                        <TableRow key={item.name}>
+                          <TableCell>{item.name}</TableCell>
+                          <TableCell className={`text-right font-medium ${getScoreColorClass(item.score)}`}>{Math.round(item.score)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           ))}
-        </div>
+        </Accordion>
       );
     }
     
