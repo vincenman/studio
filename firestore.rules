@@ -80,7 +80,7 @@ service cloud.firestore {
       allow get, delete: if request.auth != null && resource.data.userId == request.auth.uid;
       
       // Users can only query their own documents. The client query MUST include `where("userId", "==", request.auth.uid)`.
-      allow list: if request.auth != null && request.query.resource.data.userId == request.auth.uid;
+      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
       
       // History entries are immutable.
       allow update: if false;
