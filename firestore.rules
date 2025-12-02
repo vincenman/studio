@@ -52,37 +52,5 @@ service cloud.firestore {
         allow delete: if false;
       }
     }
-    
-    /**
-     * @description   Rules for the user's search history collection.
-     * @path          /searchHistory/{historyId}
-     */
-    match /searchHistory/{historyId} {
-      /**
-       * @description A user can create a search history entry if the entry's userId matches their own UID.
-       */
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      
-      /**
-       * @description A user can read a document if they are the owner.
-       */
-      allow get: if request.auth != null && resource.data.userId == request.auth.uid;
-      
-      /**
-       * @description Users can query their own search history. The client query MUST include
-       *              a `where("userId", "==", request.auth.uid)` clause.
-       */
-      allow list: if request.auth != null && request.query.where.userId == request.auth.uid;
-
-      /**
-       * @description A user can delete a document if they are the owner.
-       */
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
-      
-      /**
-       * @description Users cannot update history entries.
-       */
-      allow update: if false;
-    }
   }
 }
