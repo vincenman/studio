@@ -18,14 +18,18 @@ export type FinancialReportAnalysisInput = z.infer<
 >;
 
 const FinancialReportAnalysisOutputSchema = z.object({
-  analysis: z
-    .string()
-    .describe(
-      'A summary and evaluation of the financial report analysis, including revenue trends, net profit trends, margin changes, and major expense items.'
-    ),
-  dataTable: z
-    .string()
-    .describe('A markdown table presenting the data for the last 3 years.'),
+  tableData: z.array(z.object({
+    indicator: z.string().describe('The financial indicator name.'),
+    fy2021: z.string().describe('Value for FY2021. Can be a number, percentage, or "N/A".'),
+    fy2022: z.string().describe('Value for FY2022. Can be a number, percentage, or "N/A".'),
+    fy2023: z.string().describe('Value for FY2023. Can be a number, percentage, or "N/A".'),
+  })).describe('An array of financial data for the last 3 years. All values should be strings.'),
+  analysis: z.object({
+    summary: z.string().describe('A brief summary of the overall financial performance.'),
+    revenueTrend: z.string().describe('Analysis of the revenue trend.'),
+    profitTrend: z.string().describe('Analysis of the net profit trend.'),
+    marginTrend: z.string().describe('Analysis of the profit margin changes.'),
+  }).describe('A structured analysis of the financial report.'),
 });
 export type FinancialReportAnalysisOutput = z.infer<
   typeof FinancialReportAnalysisOutputSchema
@@ -50,7 +54,7 @@ const financialReportAnalysisFlow = ai.defineFlow(
 2. 凈利潤趨勢
 3. 利潤率變化
 4. 主要費用項目
-請用表格形式呈現數據，並給出評價。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表和對每個趨勢的分析。單位為百萬美元。`,
       output: {
         schema: FinancialReportAnalysisOutputSchema,
       },

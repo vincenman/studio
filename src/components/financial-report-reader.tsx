@@ -3,8 +3,6 @@
 
 import { useState } from "react";
 import { Loader2, Search } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-
 import {
   analyzeFinancialReport,
   type FinancialReportAnalysisOutput,
@@ -22,7 +20,15 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import { Separator } from "./ui/separator";
 
 export default function FinancialReportReader() {
   const { toast } = useToast();
@@ -79,53 +85,95 @@ export default function FinancialReportReader() {
         </Card>
       );
     }
-    
+
     if (isLoading) {
       return (
         <Card>
           <CardHeader>
             <Skeleton className="h-8 w-1/2" />
-            <Skeleton className="h-4 w-3/4" />
           </CardHeader>
           <CardContent className="space-y-4">
+            <Skeleton className="h-40 w-full" />
             <Skeleton className="h-24 w-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
           </CardContent>
         </Card>
       );
     }
 
     if (analysis) {
-      const tableComponents = {
-        table: ({...props}) => <Table {...props} />,
-        thead: ({...props}) => <TableHeader {...props} />,
-        tbody: ({...props}) => <TableBody {...props} />,
-        tr: ({...props}) => <TableRow {...props} />,
-        th: ({...props}) => <TableHead {...props} />,
-        td: ({...props}) => <TableCell {...props} />,
-      }
-
       return (
         <Card>
           <CardHeader>
             <CardTitle>{stockInput} 損益表分析</CardTitle>
+            <CardDescription>
+              {analysis.analysis.summary}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
-              <h3 className="font-semibold mb-2 text-lg">數據表格</h3>
-              <div className="prose prose-sm max-w-none text-muted-foreground border rounded-lg">
-                <ReactMarkdown components={tableComponents}>{analysis.dataTable}</ReactMarkdown>
+              <h3 className="font-semibold mb-2 text-lg">數據表格 (單位: 百萬美元)</h3>
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="font-bold">指標</TableHead>
+                      <TableHead className="text-right font-bold">FY2021</TableHead>
+                      <TableHead className="text-right font-bold">FY2022</TableHead>
+                      <TableHead className="text-right font-bold">FY2023</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {analysis.tableData.map((row, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">{row.indicator}</TableCell>
+                        <TableCell className="text-right">{row.fy2021}</TableCell>
+                        <TableCell className="text-right">{row.fy2022}</TableCell>
+                        <TableCell className="text-right">{row.fy2023}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
             </div>
+
+            <Separator />
+
             <div>
-              <h3 className="font-semibold mb-2 text-lg">綜合評價</h3>
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                {analysis.analysis}
-              </p>
+              <h3 className="font-semibold mb-4 text-lg">綜合評價</h3>
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">營收趨勢</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.analysis.revenueTrend}
+                    </p>
+                  </CardContent>
+                </Card>
+                 <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">淨利潤趨勢</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.analysis.profitTrend}
+                    </p>
+                  </CardContent>
+                </Card>
+                 <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">利潤率變化</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                      {analysis.analysis.marginTrend}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </CardContent>
           <CardFooter>
@@ -139,7 +187,6 @@ export default function FinancialReportReader() {
 
     return null;
   };
-
 
   return (
     <div className="space-y-6">
