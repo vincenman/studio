@@ -18,16 +18,21 @@ export type BalanceSheetAnalysisInput = z.infer<
 >;
 
 const BalanceSheetAnalysisOutputSchema = z.object({
-  tableData: z.array(z.object({
-    indicator: z.string().describe('財務指標名稱。'),
-    value: z.string().describe('指標的數值。可以是數字、百分比或 "N/A"。'),
-  })).describe('資產負債表數據陣列。所有值都應為字串。'),
+  tableData: z
+    .array(
+      z.object({
+        indicator: z.string().describe('財務指標名稱。'),
+        value: z.string().describe('指標的數值。可以是數字、百分比或 "N/A"。'),
+      })
+    )
+    .describe('資產負債表數據陣列。所有值都應為字串。'),
   analysis: z.object({
     assetComposition: z.string().describe('資產構成分析。'),
     liabilityComposition: z.string().describe('負債構成分析。'),
     shareholdersEquity: z.string().describe('股東權益分析。'),
     financialHealth: z.string().describe('公司整體財務健康狀況評價。'),
-  }).describe('資產負債表的結構化分析。'),
+  }),
+  score: z.number().describe('根據綜合分析給出的財務健康分數，範圍為 0 到 100。'),
 });
 export type BalanceSheetAnalysisOutput = z.infer<
   typeof BalanceSheetAnalysisOutputSchema
@@ -53,7 +58,7 @@ const balanceSheetAnalysisFlow = ai.defineFlow(
 3. 股東權益
 4. 資產負債率和流動比率
 請評價公司的財務健康狀況。
-請提供結構化的JSON數據，其中包含一個包含財務指標的數據表和對每個項目的分析。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個項目的分析，以及一個 0 到 100 的財務健康分數。`,
       output: {
         schema: BalanceSheetAnalysisOutputSchema,
       },

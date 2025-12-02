@@ -18,18 +18,29 @@ export type FinancialReportAnalysisInput = z.infer<
 >;
 
 const FinancialReportAnalysisOutputSchema = z.object({
-  tableData: z.array(z.object({
-    indicator: z.string().describe('財務指標名稱。'),
-    fy2022: z.string().describe('2022財年的數值。可以是數字、百分比或 "N/A"。'),
-    fy2023: z.string().describe('2023財年的數值。可以是數字、百分比或 "N/A"。'),
-    fy2024: z.string().describe('2024財年的數值。可以是數字、百分比或 "N/A"。'),
-  })).describe('過去3個可用年度的財務數據陣列。所有值都應為字串。'),
+  tableData: z
+    .array(
+      z.object({
+        indicator: z.string().describe('財務指標名稱。'),
+        fy2022: z
+          .string()
+          .describe('2022財年的數值。可以是數字、百分比或 "N/A"。'),
+        fy2023: z
+          .string()
+          .describe('2023財年的數值。可以是數字、百分比或 "N/A"。'),
+        fy2024: z
+          .string()
+          .describe('2024財年的數值。可以是數字、百分比或 "N/A"。'),
+      })
+    )
+    .describe('過去3個可用年度的財務數據陣列。所有值都應為字串。'),
   analysis: z.object({
     summary: z.string().describe('整體財務表現的簡要總結。'),
     revenueTrend: z.string().describe('營收趨勢分析。'),
     profitTrend: z.string().describe('淨利潤趨勢分析。'),
     marginTrend: z.string().describe('利潤率變化分析。'),
-  }).describe('財務報告的結構化分析。'),
+  }),
+  score: z.number().describe('根據綜合分析給出的財務健康分數，範圍為 0 到 100。'),
 });
 export type FinancialReportAnalysisOutput = z.infer<
   typeof FinancialReportAnalysisOutputSchema
@@ -55,7 +66,7 @@ const financialReportAnalysisFlow = ai.defineFlow(
 3. 利潤率變化
 4. 主要費用項目
 如果 2024 年的完整年度財報尚未公布，請使用現有的季度數據或標示為 "N/A"。
-請提供結構化的JSON數據，其中包含一個包含財務指標的數據表和對每個趨勢的分析。單位為百萬美元。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個趨勢的分析，以及一個 0 到 100 的財務健康分數。單位為百萬美元。`,
       output: {
         schema: FinancialReportAnalysisOutputSchema,
       },

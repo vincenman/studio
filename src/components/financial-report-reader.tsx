@@ -39,6 +39,7 @@ import {
 import { Separator } from "./ui/separator";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Label } from "./ui/label";
+import { Progress } from "./ui/progress";
 
 type AnalysisType = "income-statement" | "balance-sheet" | "cash-flow";
 
@@ -95,6 +96,12 @@ export default function FinancialReportReader() {
     }
   };
 
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return "bg-green-500";
+    if (score >= 60) return "bg-yellow-500";
+    return "bg-red-500";
+  };
+
   const renderIncomeStatementAnalysis = () => {
     if (!incomeStatementAnalysis) return null;
 
@@ -107,6 +114,16 @@ export default function FinancialReportReader() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <div>
+            <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+            <div className="flex items-center gap-4">
+              <Progress value={incomeStatementAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(incomeStatementAnalysis.score)} />
+              <span className="text-2xl font-bold">{incomeStatementAnalysis.score}</span>
+            </div>
+          </div>
+
+          <Separator />
+
           <div>
             <h3 className="font-semibold mb-2 text-lg">數據表格 (單位: 百萬美元)</h3>
             <div className="border rounded-lg">
@@ -193,6 +210,14 @@ export default function FinancialReportReader() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
+            <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+            <div className="flex items-center gap-4">
+              <Progress value={balanceSheetAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(balanceSheetAnalysis.score)} />
+              <span className="text-2xl font-bold">{balanceSheetAnalysis.score}</span>
+            </div>
+          </div>
+          <Separator />
+          <div>
             <h3 className="font-semibold mb-2 text-lg">數據表格</h3>
             <div className="border rounded-lg">
               <Table>
@@ -271,6 +296,14 @@ export default function FinancialReportReader() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <div>
+            <h3 className="font-semibold mb-2">【AI 財務健康分數】</h3>
+            <div className="flex items-center gap-4">
+              <Progress value={cashFlowAnalysis.score} className="w-full h-4" indicatorClassName={getScoreColor(cashFlowAnalysis.score)} />
+              <span className="text-2xl font-bold">{cashFlowAnalysis.score}</span>
+            </div>
+          </div>
+          <Separator />
           <div>
             <h3 className="font-semibold mb-2 text-lg">數據表格</h3>
             <div className="border rounded-lg">
