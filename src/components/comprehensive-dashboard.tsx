@@ -122,7 +122,6 @@ export default function ComprehensiveDashboard() {
         stock: stock,
         date: new Date().toISOString(),
         overallScore: totalScore,
-        individualScores: individualScores.map(s => ({ name: s.name, score: Math.round(s.score) })),
       };
 
       const historyCollection = collection(firestore, 'searchHistory');

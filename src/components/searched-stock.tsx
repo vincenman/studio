@@ -4,14 +4,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from './ui/progress';
 import { Button } from './ui/button';
 import { Loader2, Trash2 } from 'lucide-react';
 import {
@@ -36,7 +29,6 @@ export interface HistoryEntry {
   stock: string;
   date: string;
   overallScore: number;
-  individualScores: { name: string; score: number }[];
 }
 
 export default function SearchedStock() {
@@ -63,19 +55,13 @@ export default function SearchedStock() {
     history.forEach(entry => handleDelete(entry.id));
   };
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'bg-green-500';
-    if (score >= 60) return 'bg-yellow-500';
-    return 'bg-red-500';
-  };
-  
   const renderContent = () => {
     if (isUserLoading || (user && isHistoryLoading)) {
       return (
-        <div className="space-y-4">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+        <div className="space-y-2">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
         </div>
       );
     }
@@ -91,42 +77,27 @@ export default function SearchedStock() {
 
     if (history && history.length > 0) {
       return (
-        <Accordion type="single" collapsible className="w-full">
+        <div className="space-y-2">
           {history.map((entry) => (
-            <AccordionItem value={entry.id} key={entry.id}>
-              <AccordionTrigger>
-                <div className="flex justify-between items-center w-full pr-4">
-                  <div className="text-left">
-                    <p className="text-lg font-semibold">{entry.stock}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {format(new Date(entry.date), "yyyy年MM月dd日 HH:mm", { locale: zhTW })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4">
+            <Card key={entry.id} className="flex justify-between items-center p-4">
+              <div className="text-left">
+                <p className="text-lg font-semibold">{entry.stock}</p>
+                <p className="text-sm text-muted-foreground">
+                  {format(new Date(entry.date), "yyyy年MM月dd日 HH:mm", { locale: zhTW })}
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                 <div className="text-right">
                     <span className="text-sm text-muted-foreground">綜合分數</span>
-                    <span className="text-2xl font-bold">{entry.overallScore}</span>
-                  </div>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-4 pt-2 pl-4 border-l-2 ml-2 relative">
-                  {entry.individualScores.map(({name, score}) => (
-                       <div key={name} className="space-y-1">
-                          <div className="flex justify-between items-center text-sm">
-                          <span>{name}</span>
-                          <span className="font-semibold">{score}</span>
-                          </div>
-                          <Progress value={score} indicatorClassName={getScoreColor(score)} className="h-2" />
-                      </div>
-                  ))}
-                  <Button variant="ghost" size="icon" className="absolute top-0 right-0 h-8 w-8" onClick={() => handleDelete(entry.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </AccordionContent>
-            </AccordionItem>
+                    <p className="text-2xl font-bold">{entry.overallScore}</p>
+                 </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(entry.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </Card>
           ))}
-        </Accordion>
+        </div>
       );
     }
     

@@ -144,27 +144,9 @@
         "overallScore": {
           "type": "number",
           "description": "The overall composite score from the analysis."
-        },
-        "individualScores": {
-          "type": "array",
-          "description": "An array of the individual scores from different analysis modules.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "description": "The name of the analysis module (e.g., '投資潛力')."
-              },
-              "score": {
-                "type": "number",
-                "description": "The score for that module."
-              }
-            },
-            "required": ["name", "score"]
-          }
         }
       },
-      "required": ["id", "userId", "stock", "date", "overallScore", "individualScores"]
+      "required": ["id", "userId", "stock", "date", "overallScore"]
     }
   },
   "auth": {
