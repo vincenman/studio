@@ -4,3 +4,4 @@ import "./flows/financial-report-analyzer-flow";
 import "./flows/balance-sheet-analyzer-flow";
 import "./flows/cash-flow-analyzer-flow";
 import "./flows/news-sentiment-analyzer-flow";
+import "./flows/technical-analysis-flow";
