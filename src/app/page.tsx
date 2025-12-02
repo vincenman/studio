@@ -1,3 +1,79 @@
+"use client";
+
+import { useState, type ComponentType } from "react";
+import { BookText, Bot, LineChart, Newspaper } from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import StockQuickView from "@/components/stock-quick-view";
+import FinancialReportReader from "@/components/financial-report-reader";
+import NewsSentimentAnalysis from "@/components/news-sentiment-analysis";
+
+type TabID = "quick-view" | "report-reader" | "sentiment-analysis";
+
+interface Tab {
+  id: TabID;
+  title: string;
+  icon: ComponentType<{ className?: string }>;
+  component: JSX.Element;
+}
+
+const TABS: Tab[] = [
+  { id: "quick-view", title: "快速了解股票", icon: Newspaper, component: <StockQuickView /> },
+  { id: "report-reader", title: "AI幫你讀財報", icon: BookText, component: <FinancialReportReader /> },
+  { id: "sentiment-analysis", title: "AI新聞情緒分析", icon: LineChart, component: <NewsSentimentAnalysis /> },
+];
+
 export default function Home() {
-  return <></>;
+  const [activeTab, setActiveTab] = useState<TabID>("quick-view");
+
+  const activeTabContent = TABS.find((tab) => tab.id === activeTab);
+
+  return (
+    <SidebarProvider>
+      <Sidebar>
+        <SidebarHeader>
+          <div className="flex h-14 items-center gap-3 border-b px-3 lg:h-[60px] lg:px-4">
+            <Bot className="h-6 w-6 text-primary" />
+            <h1 className="text-lg font-semibold whitespace-nowrap group-data-[collapsible=icon]:hidden">
+              Stock Insights AI
+            </h1>
+          </div>
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            {TABS.map((tab) => (
+              <SidebarMenuItem key={tab.id}>
+                <SidebarMenuButton
+                  onClick={() => setActiveTab(tab.id)}
+                  isActive={activeTab === tab.id}
+                  tooltip={tab.title}
+                >
+                  <tab.icon />
+                  <span>{tab.title}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6">
+          <SidebarTrigger className="shrink-0" />
+          <h2 className="text-xl font-semibold">{activeTabContent?.title}</h2>
+        </header>
+        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
+          {activeTabContent?.component}
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
 }
