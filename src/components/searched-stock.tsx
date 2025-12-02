@@ -1,7 +1,6 @@
-
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { format } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, doc } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Skeleton } from './ui/skeleton';
 
@@ -36,14 +35,21 @@ export default function SearchedStock() {
 
   const historyQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Query is simplified to only filter by userId, removing the orderBy clause
+    // to prevent the need for a composite index and avoid permission errors.
     return query(
       collection(firestore, 'searchHistory'),
-      where('userId', '==', user.uid),
-      orderBy('date', 'desc')
+      where('userId', '==', user.uid)
     );
   }, [firestore, user]);
 
   const { data: history, isLoading: isHistoryLoading } = useCollection<HistoryEntry>(historyQuery);
+
+  // Sort the data on the client-side
+  const sortedHistory = useMemo(() => {
+    if (!history) return [];
+    return [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [history]);
 
   const handleDelete = (id: string) => {
     if (!firestore) return;
@@ -75,10 +81,10 @@ export default function SearchedStock() {
        )
     }
 
-    if (history && history.length > 0) {
+    if (sortedHistory && sortedHistory.length > 0) {
       return (
         <div className="space-y-2">
-          {history.map((entry) => (
+          {sortedHistory.map((entry) => (
             <Card key={entry.id} className="flex justify-between items-center p-4">
               <div className="text-left">
                 <p className="text-lg font-semibold">{entry.stock}</p>
@@ -119,7 +125,7 @@ export default function SearchedStock() {
             </div>
              <AlertDialog>
                 <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={!history || history.length === 0}>
+                    <Button variant="destructive" size="sm" disabled={!sortedHistory || sortedHistory.length === 0}>
                         <Trash2 className="mr-2 h-4 w-4" />
                         清除紀錄
                     </Button>
