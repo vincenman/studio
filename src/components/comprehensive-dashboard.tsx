@@ -11,6 +11,9 @@ import { Loader2, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { analyzeStock } from '@/ai/flows/stock-analyzer-flow';
 import type { HistoryEntry } from './searched-stock';
+import { useFirebase } from '@/firebase';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { collection } from 'firebase/firestore';
 
 const SCORE_CONFIG = {
     'quick-view': { name: '投資潛力', weight: 0.2 },
@@ -36,6 +39,8 @@ export default function ComprehensiveDashboard() {
   
   const [stockInput, setStockInput] = useState("");
   const { toast } = useToast();
+  const { firestore, user, isUserLoading } = useFirebase();
+
 
   const handleAnalysis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,33 +115,21 @@ export default function ComprehensiveDashboard() {
   }, [analysisResults, quickViewResult]);
 
   useEffect(() => {
-    if (!isAnalyzing && stock && individualScores.length > 0) {
-      try {
-        const newHistoryEntry: HistoryEntry = {
-          id: new Date().toISOString(),
-          stock: stock,
-          date: new Date().toISOString(),
-          overallScore: totalScore,
-          individualScores: individualScores.map(s => ({ name: s.name, score: Math.round(s.score) })),
-        };
+    if (!isAnalyzing && stock && individualScores.length > 0 && firestore && user) {
+      const newHistoryEntry = {
+        // id is added by Firestore
+        userId: user.uid,
+        stock: stock,
+        date: new Date().toISOString(),
+        overallScore: totalScore,
+        individualScores: individualScores.map(s => ({ name: s.name, score: Math.round(s.score) })),
+      };
 
-        const existingHistoryJSON = localStorage.getItem('stockSearchHistory');
-        const existingHistory: HistoryEntry[] = existingHistoryJSON ? JSON.parse(existingHistoryJSON) : [];
-        
-        const updatedHistory = [newHistoryEntry, ...existingHistory];
-        
-        localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+      const historyCollection = collection(firestore, 'searchHistory');
+      addDocumentNonBlocking(historyCollection, newHistoryEntry);
 
-      } catch (error) {
-        console.error("Failed to save to localStorage", error);
-        toast({
-            variant: "destructive",
-            title: "無法儲存紀錄",
-            description: "無法將此次分析儲存至您的瀏覽器。",
-        });
-      }
     }
-  }, [isAnalyzing, stock, individualScores, totalScore, toast]);
+  }, [isAnalyzing, stock, individualScores, totalScore, toast, firestore, user]);
 
 
   const getScoreColor = (score: number) => {
@@ -164,10 +157,10 @@ export default function ComprehensiveDashboard() {
               className="flex-1"
               value={stockInput}
               onChange={(e) => setStockInput(e.target.value)}
-              disabled={isAnalyzing}
+              disabled={isAnalyzing || isUserLoading}
             />
-            <Button type="submit" disabled={isAnalyzing}>
-              {isAnalyzing ? (
+            <Button type="submit" disabled={isAnalyzing || isUserLoading}>
+              {isAnalyzing || isUserLoading ? (
                 <Loader2 className="animate-spin" />
               ) : (
                 <Search />
@@ -175,6 +168,7 @@ export default function ComprehensiveDashboard() {
               分析
             </Button>
           </form>
+           {isUserLoading && <p className="text-sm text-muted-foreground mt-2">正在初始化使用者資訊...</p>}
         </CardContent>
       </Card>
   );

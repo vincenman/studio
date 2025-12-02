@@ -1,29 +1,27 @@
 /**
- * Core Philosophy: This ruleset establishes a public, read-only data model for a stock information application.
- * All data regarding stocks, their financial reports, and related news articles is considered public and can be
- * read by any client, including unauthenticated users. All write operations (create, update, delete) are
- * explicitly disabled for all clients to ensure data integrity. Data is expected to be managed by a trusted
-
- * backend service or administrative process.
+ * Core Philosophy: This ruleset establishes a public, read-only data model for a stock information application
+ * and a user-specific, authenticated-write model for search history.
  *
- * Data Structure: The data is organized hierarchically. A top-level 'stocks' collection holds individual
- * stock documents. Each stock document can contain 'financialReports' and 'newsArticles' subcollections,
- * grouping related information for efficient querying.
+ * Data Structure:
+ * - Public Data: '/stocks/**' is publicly readable by anyone but cannot be modified by clients.
+ * - Private User Data: '/searchHistory/{historyId}' is user-specific. Users can create, read, and delete
+ *   their own history entries, but not those of others.
  *
  * Key Security Decisions:
- * - Public Read Access: All collections and subcollections are publicly readable to support the application's
- *   primary function of displaying stock information.
- * - No Client Writes: To prevent unauthorized modification or vandalism, all client-side write access is
- *   globally disabled. This creates a secure, read-only data layer for the frontend application.
- * - Authentication Not Required: Since all data is public and writes are disabled, user authentication is not
- *   a prerequisite for accessing data.
+ * - Public Read Access for Stocks: All stock-related information is public to support the app's core function.
+ * - No Client Writes for Stocks: Prevents unauthorized modification of core financial data.
+ * - Authenticated Access for History: All users, including anonymous ones, must be authenticated to interact
+ *   with the search history. This ensures each record is tied to a unique identifier (request.auth.uid).
+ * - Ownership-Based Rules for History: Security rules enforce that users can only access documents where the
+ *   `userId` field matches their own `request.auth.uid`. This is a critical security boundary.
  *
- * Denormalization for Authorization: Not applicable in this read-only model. If future requirements
- * introduce user-specific features (e.g., premium reports), authorization data (like a list of authorized
- * user IDs) would need to be denormalized onto the documents being secured.
+ * Denormalization for Authorization: The `searchHistory` collection uses a `userId` field on each document.
+ * This is a form of denormalization that makes ownership checks in security rules efficient, as it avoids
+ * the need for extra database reads (`get()` or `exists()` calls).
  *
- * Structural Segregation: The hierarchical structure naturally segregates data by stock, but there is no
- * distinction between public and private data within this model, as everything is treated as public.
+ * Client-Side Querying Constraints (Rules are not Filters): For the `searchHistory` collection,
+ * client-side queries MUST include `where("userId", "==", auth.currentUser.uid)` to comply with the
+ * security rules. A `list` rule without this constraint would be insecure and fail.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -32,9 +30,6 @@ service cloud.firestore {
     /**
      * @description   Allows public read access to stock information but denies all write operations.
      * @path          /stocks/{stockId}
-     * @allow         (get) Any user, signed in or not, can fetch a specific stock document.
-     * @deny          (create) A user attempts to add a new stock document.
-     * @principle     Publicly readable data. Disables all client-side writes to enforce administrative control.
      */
     match /stocks/{stockId} {
       allow get: if true;
@@ -46,9 +41,6 @@ service cloud.firestore {
       /**
        * @description   Allows public read access to financial reports but denies all write operations.
        * @path          /stocks/{stockId}/financialReports/{reportId}
-       * @allow         (get) Any user can fetch a financial report for a given stock.
-       * @deny          (update) A user attempts to modify an existing financial report.
-       * @principle     Publicly readable data. Subcollections inherit the security posture of the parent.
        */
       match /stocks/{stockId}/financialReports/{reportId} {
         allow get: if true;
@@ -61,9 +53,6 @@ service cloud.firestore {
       /**
        * @description   Allows public read access to news articles but denies all write operations.
        * @path          /stocks/{stockId}/newsArticles/{articleId}
-       * @allow         (list) Any user can list all news articles for a given stock.
-       * @deny          (delete) A user attempts to delete a news article.
-       * @principle     Publicly readable data. Subcollections inherit the security posture of the parent.
        */
       match /stocks/{stockId}/newsArticles/{articleId} {
         allow get: if true;
@@ -72,6 +61,29 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if false;
       }
+    }
+
+    /**
+     * @description   Manages user-specific search history.
+     * @path          /searchHistory/{historyId}
+     * @allow         (create) An authenticated user attempts to create a history entry for themselves.
+     * @allow         (read, delete) The authenticated user is the owner of the history entry.
+     * @deny          (update) All updates are denied for data immutability.
+     * @deny          (read, delete) A user attempts to access another user's history.
+     * @principle     Enforces data ownership using the `userId` field.
+     */
+    match /searchHistory/{historyId} {
+      // Any authenticated user (including anonymous) can create a history record...
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      
+      // ...but only the owner can read or delete it.
+      allow get, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      
+      // Users can only query their own documents. The client query MUST include `where("userId", "==", request.auth.uid)`.
+      allow list: if request.auth != null && request.query.resource.data.userId == request.auth.uid;
+      
+      // History entries are immutable.
+      allow update: if false;
     }
   }
 }
