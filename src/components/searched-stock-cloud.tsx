@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import { format } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
-import { collection, query, where, doc, orderBy } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -35,15 +35,16 @@ export default function SearchedStockCloud() {
 
   const historyQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Removed orderBy to prevent needing a composite index. Sorting is now done on the client.
     return query(
       collection(firestore, 'searchHistory'),
-      where('userId', '==', user.uid),
-      orderBy('date', 'desc')
+      where('userId', '==', user.uid)
     );
   }, [firestore, user]);
 
   const { data: history, isLoading } = useCollection<CloudHistoryEntry>(historyQuery);
   
+  // Sort the history on the client-side after it's fetched.
   const sortedHistory = useMemo(() => {
     return history ? [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) : [];
   }, [history]);
