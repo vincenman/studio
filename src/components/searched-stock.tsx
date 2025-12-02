@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { format } from 'date-fns';
 import { zhTW } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,8 +20,11 @@ import {
 import { Skeleton } from './ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-export interface HistoryEntry {
+export interface LocalHistoryEntry {
   id: string;
   stock: string;
   date: string;
@@ -29,50 +32,88 @@ export interface HistoryEntry {
   individualScores: { name: string; score: number; weight: number }[];
 }
 
-export default function SearchedStock() {
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export interface CloudHistoryEntry {
+  id: string; // Document ID from Firestore
+  stock: string;
+  date: string;
+  overallScore: number;
+  userId: string;
+}
 
-  const loadHistory = useCallback(() => {
-    setIsLoading(true);
+export default function SearchedStock() {
+  const [localHistory, setLocalHistory] = useState<LocalHistoryEntry[]>([]);
+  const [isLocalLoading, setIsLocalLoading] = useState(true);
+
+  // Firestore Logic
+  const { firestore, user } = useFirebase();
+  const historyQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(
+      collection(firestore, 'searchHistory'),
+      where('userId', '==', user.uid)
+    );
+  }, [firestore, user]);
+
+  const { data: cloudHistory, isLoading: isCloudLoading } = useCollection<CloudHistoryEntry>(historyQuery);
+
+  const sortedCloudHistory = useMemo(() => {
+    return cloudHistory ? [...cloudHistory].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) : [];
+  }, [cloudHistory]);
+
+
+  const loadLocalHistory = useCallback(() => {
+    setIsLocalLoading(true);
     try {
       const storedHistory = localStorage.getItem('stockSearchHistory');
       if (storedHistory) {
-        const parsedHistory = JSON.parse(storedHistory) as HistoryEntry[];
-        setHistory(parsedHistory);
+        const parsedHistory = JSON.parse(storedHistory) as LocalHistoryEntry[];
+        setLocalHistory(parsedHistory);
       } else {
-        setHistory([]);
+        setLocalHistory([]);
       }
     } catch (error) {
       console.error("Failed to load history from localStorage:", error);
-      setHistory([]);
+      setLocalHistory([]);
     } finally {
-      setIsLoading(false);
+      setIsLocalLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadHistory();
+    loadLocalHistory();
     const handleStorageChange = () => {
-      loadHistory();
+      loadLocalHistory();
     };
     window.addEventListener('storage', handleStorageChange);
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [loadHistory]);
+  }, [loadLocalHistory]);
 
-  const handleDelete = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation(); // Prevent accordion from toggling
-    const updatedHistory = history.filter(entry => entry.id !== id);
+  const handleLocalDelete = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation(); 
+    const updatedHistory = localHistory.filter(entry => entry.id !== id);
     localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
-    setHistory(updatedHistory);
+    setLocalHistory(updatedHistory);
   };
   
-  const clearHistory = () => {
+  const clearLocalHistory = () => {
     localStorage.removeItem('stockSearchHistory');
-    setHistory([]);
+    setLocalHistory([]);
   };
+
+  const handleCloudDelete = (id: string) => {
+    if (!firestore) return;
+    const docRef = doc(firestore, 'searchHistory', id);
+    deleteDocumentNonBlocking(docRef);
+  };
+  
+  const clearCloudHistory = () => {
+    if (cloudHistory) {
+      cloudHistory.forEach(entry => handleCloudDelete(entry.id));
+    }
+  };
+
 
   const getScoreColorClass = (score: number) => {
     if (score >= 80) return 'text-green-500';
@@ -80,21 +121,20 @@ export default function SearchedStock() {
     return 'text-red-500';
   };
 
-  const renderContent = () => {
-    if (isLoading) {
+  const renderLocalHistory = () => {
+    if (isLocalLoading) {
       return (
         <div className="space-y-2">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
         </div>
       );
     }
 
-    if (history.length > 0) {
+    if (localHistory.length > 0) {
       return (
         <Accordion type="single" collapsible className="w-full space-y-2">
-          {history.map((entry) => (
+          {localHistory.map((entry) => (
             <AccordionItem value={entry.id} key={entry.id} className="border rounded-md px-4 bg-card">
               <AccordionTrigger className="w-full hover:no-underline">
                 <div className="flex justify-between items-center w-full">
@@ -132,7 +172,7 @@ export default function SearchedStock() {
                     </TableBody>
                   </Table>
                   <div className="flex justify-end mt-4">
-                     <Button variant="destructive" size="sm" onClick={(e) => handleDelete(e, entry.id)}>
+                     <Button variant="destructive" size="sm" onClick={(e) => handleLocalDelete(e, entry.id)}>
                       <Trash2 className="h-4 w-4 mr-2" />
                       刪除此紀錄
                     </Button>
@@ -147,7 +187,50 @@ export default function SearchedStock() {
     
     return (
       <p className="text-center text-muted-foreground">
-        尚無搜尋紀錄。請至「綜合儀表板」開始分析。
+        尚無本機搜尋紀錄。請至「綜合儀表板」開始分析。
+      </p>
+    );
+  };
+
+  const renderCloudHistory = () => {
+    if (isCloudLoading) {
+      return (
+        <div className="space-y-2">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      );
+    }
+
+    if (sortedCloudHistory && sortedCloudHistory.length > 0) {
+      return (
+        <div className="space-y-2">
+          {sortedCloudHistory.map((entry) => (
+            <Card key={entry.id} className="flex justify-between items-center p-4">
+              <div>
+                <p className="text-lg font-semibold">{entry.stock}</p>
+                <p className="text-sm text-muted-foreground">
+                  {format(new Date(entry.date), "yyyy年MM月dd日 HH:mm", { locale: zhTW })}
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                 <div className="text-right">
+                    <span className="text-sm text-muted-foreground">綜合分數</span>
+                    <p className={`text-2xl font-bold ${getScoreColorClass(entry.overallScore)}`}>{entry.overallScore}</p>
+                </div>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleCloudDelete(entry.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      );
+    }
+    
+    return (
+      <p className="text-center text-muted-foreground">
+        尚無雲端搜尋紀錄。
       </p>
     );
   };
@@ -163,27 +246,59 @@ export default function SearchedStock() {
             </div>
              <AlertDialog>
                 <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={history.length === 0}>
+                    <Button variant="destructive" size="sm" disabled={localHistory.length === 0}>
                         <Trash2 className="mr-2 h-4 w-4" />
-                        清除所有紀錄
+                        清除所有本機紀錄
                     </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                    <AlertDialogTitle>確定要清除所有紀錄嗎？</AlertDialogTitle>
+                    <AlertDialogTitle>確定要清除所有本機紀錄嗎？</AlertDialogTitle>
                     <AlertDialogDescription>
-                        這個操作無法復原。這將會永久刪除您所有的分析紀錄。
+                        這個操作無法復原。這將會永久刪除您儲存在此瀏覽器上的所有分析紀錄。
                     </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                     <AlertDialogCancel>取消</AlertDialogCancel>
-                    <AlertDialogAction onClick={clearHistory}>確定</AlertDialogAction>
+                    <AlertDialogAction onClick={clearLocalHistory}>確定</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </CardHeader>
         <CardContent>
-          {renderContent()}
+          {renderLocalHistory()}
+        </CardContent>
+      </Card>
+      
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+            <div>
+                <CardTitle>搜尋紀錄 (Cloud)</CardTitle>
+                <CardDescription>跨裝置同步的股票分析紀錄。</CardDescription>
+            </div>
+             <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm" disabled={!cloudHistory || cloudHistory.length === 0}>
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        清除所有雲端紀錄
+                    </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>確定要清除所有雲端紀錄嗎？</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        這個操作無法復原。這將會永久刪除您儲存在雲端的所有分析紀錄。
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>取消</AlertDialogCancel>
+                    <AlertDialogAction onClick={clearCloudHistory}>確定</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </CardHeader>
+        <CardContent>
+          {renderCloudHistory()}
         </CardContent>
       </Card>
     </div>
