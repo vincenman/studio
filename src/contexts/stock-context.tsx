@@ -9,7 +9,7 @@ import { type NewsSentimentAnalysisOutput } from '@/ai/flows/news-sentiment-anal
 import { type TechnicalAnalysisOutput } from '@/ai/flows/technical-analysis-flow';
 import { type StockScreenerOutput } from '@/ai/flows/stock-screener-flow';
 import { type RiskAssessmentOutput } from '@/ai/flows/risk-assessment-flow';
-import { type ValuationAnalysisOutput } from '@/aiflows/valuation-analysis-flow';
+import { type ValuationAnalysisOutput } from '@/ai/flows/valuation-analysis-flow';
 
 import { analyzeFinancialReport } from '@/ai/flows/financial-report-analyzer-flow';
 import { analyzeBalanceSheet } from '@/ai/flows/balance-sheet-analyzer-flow';
@@ -17,8 +17,6 @@ import { analyzeCashFlow } from '@/ai/flows/cash-flow-analyzer-flow';
 import { analyzeNewsSentiment } from '@/ai/flows/news-sentiment-analyzer-flow';
 import { analyzeTechnicalIndicators } from '@/ai/flows/technical-analysis-flow';
 import { assessRisk } from '@/ai/flows/risk-assessment-flow';
-import { useFirebase } from '@/firebase';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 type AnalysisResult = StockAnalysisOutput | FinancialReportAnalysisOutput | BalanceSheetAnalysisOutput | CashFlowAnalysisOutput | NewsSentimentAnalysisOutput | TechnicalAnalysisOutput | StockScreenerOutput | RiskAssessmentOutput | ValuationAnalysisOutput | { error: string } | null;
 
@@ -65,14 +63,6 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [analysisResults, setAnalysisResults] = useState<Record<string, AnalysisResult>>({});
   const [quickViewResult, setQuickViewResult] = useState<StockAnalysisOutput | { error: string } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const { auth, user, isUserLoading } = useFirebase();
-
-  useEffect(() => {
-    // If auth is ready, user is not logged in and not loading, sign in anonymously
-    if (auth && !user && !isUserLoading) {
-      initiateAnonymousSignIn(auth);
-    }
-  }, [auth, user, isUserLoading]);
 
   useEffect(() => {
     if (stock && isAnalyzing) {
