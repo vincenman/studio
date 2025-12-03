@@ -7,7 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { analyzeStock } from '@/ai/flows/stock-analyzer-flow';
 import type { HistoryEntry } from './searched-stock';
@@ -22,6 +22,8 @@ const SCORE_CONFIG = {
     'technical-analysis': { name: '技術面', weight: 0.1 },
     'risk-assessment': { name: '風險水平', weight: 0.15, inverse: true },
 };
+
+type ScoreKey = keyof typeof SCORE_CONFIG;
 
 export default function ComprehensiveDashboard() {
   const { 
@@ -120,8 +122,11 @@ export default function ComprehensiveDashboard() {
 
       try {
         const history = JSON.parse(localStorage.getItem('stockSearchHistory') || '[]') as HistoryEntry[];
-        const updatedHistory = [newHistoryEntry, ...history];
-        localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+        // Avoid adding duplicate entries
+        if (!history.some(entry => entry.id === newHistoryEntry.id)) {
+            const updatedHistory = [newHistoryEntry, ...history];
+            localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+        }
       } catch (error) {
         console.error("Failed to save to localStorage:", error);
         toast({
@@ -174,11 +179,67 @@ export default function ComprehensiveDashboard() {
       </Card>
   );
 
+  const allPossibleScores = useMemo(() => Object.keys(SCORE_CONFIG) as ScoreKey[], []);
+  const completedScores = useMemo(() => individualScores.map(s => s.name), [individualScores]);
+
+  const renderScoreStatus = () => {
+    const allResults = { ...analysisResults, 'quick-view': quickViewResult };
+
+    return allPossibleScores.map((key) => {
+      const config = SCORE_CONFIG[key];
+      const result = allResults[key];
+      const hasResult = result !== null && result !== undefined;
+      const hasError = hasResult && 'error' in result;
+      const hasScore = hasResult && !hasError;
+      
+      let scoreValue: number | null = null;
+      if(hasScore) {
+         if ('score' in result && typeof result.score === 'number') {
+            scoreValue = result.score;
+            if (config.transform) scoreValue = config.transform(scoreValue);
+            if (config.inverse) scoreValue = 100 - scoreValue;
+        } else if (key === 'news-sentiment' && 'sentimentScore' in result && typeof result.sentimentScore === 'number') {
+            scoreValue = result.sentimentScore * 10;
+        }
+      }
+
+      const statusIcon = () => {
+        if (isAnalyzing && !hasResult) {
+          return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
+        }
+        if (hasError) {
+          return <XCircle className="h-4 w-4 text-red-500" />;
+        }
+        if (hasScore) {
+          return <CheckCircle className="h-4 w-4 text-green-500" />;
+        }
+        return null;
+      };
+
+      return (
+        <div key={key} className="space-y-1">
+          <div className="flex justify-between items-center text-sm">
+            <div className="flex items-center gap-2">
+              {statusIcon()}
+              <span>{config.name}</span>
+            </div>
+            {hasScore && scoreValue !== null && <span className="font-semibold">{Math.round(scoreValue)}</span>}
+          </div>
+          {hasScore && scoreValue !== null ? (
+            <Progress value={scoreValue} indicatorClassName={getScoreColor(scoreValue)} className="h-2" />
+          ) : (
+            <Progress value={0} className="h-2 bg-muted/50" />
+          )}
+        </div>
+      );
+    });
+  };
+
   if (!stock) {
     return renderInitialState();
   }
   
-  if (isAnalyzing && individualScores.length === 0) {
+  if (isAnalyzing && individualScores.length === 0 && !quickViewResult) {
       return (
         <div className="space-y-6">
             {renderInitialState()}
@@ -222,25 +283,10 @@ export default function ComprehensiveDashboard() {
       <Card>
         <CardHeader>
           <CardTitle>各項分析分數</CardTitle>
-          <CardDescription>以下為各個分析模組的獨立評分。</CardDescription>
+          <CardDescription>以下為各個分析模組的獨立評分與進度。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-            {isAnalyzing && <div className="text-sm text-muted-foreground">正在更新部分資料...</div>}
-            {individualScores.length > 0 ? (
-                individualScores.map(({ name, score }) => (
-                    <div key={name} className="space-y-1">
-                        <div className="flex justify-between items-center text-sm">
-                        <span>{name}</span>
-                        <span className="font-semibold">{Math.round(score)}</span>
-                        </div>
-                        <Progress value={score} indicatorClassName={getScoreColor(score)} className="h-2" />
-                    </div>
-                ))
-            ) : (
-                <div className="text-center text-muted-foreground">
-                    {!isAnalyzing && "沒有足夠的數據來計算綜合分數。請嘗試分析更多面向。"}
-                </div>
-            )}
+            {renderScoreStatus()}
         </CardContent>
       </Card>
     </div>
