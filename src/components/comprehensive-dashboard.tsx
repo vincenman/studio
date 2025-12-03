@@ -111,7 +111,7 @@ export default function ComprehensiveDashboard() {
   useEffect(() => {
     if (!isAnalyzing && stock && individualScores.length > 0) {
       const newHistoryEntry: HistoryEntry = {
-        id: new Date().toISOString(),
+        id: `${new Date().toISOString()}-${Math.random()}`,
         stock: stock,
         date: new Date().toISOString(),
         overallScore: totalScore,
@@ -142,7 +142,7 @@ export default function ComprehensiveDashboard() {
   const renderInitialState = () => (
      <Card>
         <CardHeader>
-          <CardTitle>歡迎來到 AI 美股洞察</CardTitle>
+          <CardTitle>歡迎來到 AI 美股洞察 (US Stocks Only)</CardTitle>
           <CardDescription>
             輸入美國股票代號或公司名稱，AI 將為您進行全方位的分析。
           </CardDescription>
