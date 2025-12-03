@@ -53,7 +53,7 @@ const technicalAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請分析 ${input.stock} 股票的技術指標：
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司股票的技術指標：
 1. 計算過去30天的RSI，判斷是否超買或超賣
 2. 分析MACD，是否出現黃金交叉或死亡交叉
 3. 計算5日、20日、50日MA，判斷趨勢

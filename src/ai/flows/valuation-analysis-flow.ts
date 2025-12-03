@@ -51,7 +51,7 @@ const valuationAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請用三種方法估值 ${input.stock}：
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請用三種方法為該公司進行估值：
 1. DCF模型：假設未來5年年增長率10%，折現率10%。請說明你的計算假設。
 2. P/E比率：${input.stock} 當前P/E是多少？與行業平均比較。
 3. PEG比率：計算PEG比率，判斷是否被高估。

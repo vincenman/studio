@@ -45,7 +45,7 @@ const riskAssessmentFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請評估 ${input.stock} 的投資風險，包括：
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請評估該公司的投資風險，包括：
 1. 市場風險評分（0-100）
 2. 信用風險評分（0-100）
 3. 流動性風險評分（0-100）

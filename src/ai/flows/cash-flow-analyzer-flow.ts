@@ -52,7 +52,7 @@ const cashFlowAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請分析 ${input.stock} 的現金流量表，包括：
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司的現金流量表，包括：
 1. 經營現金流（最重要）
 2. 投資現金流
 3. 融資現金流

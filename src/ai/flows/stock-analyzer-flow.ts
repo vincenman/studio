@@ -40,6 +40,8 @@ const analyzeStockFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       prompt: `請用專業分析師的角度，為我介紹 ${input.stock} 公司。
+**重要：在生成分析之前，請先確認 ${input.stock} 這個代號對應的正確公司名稱。**
+
 你的分析需要包括：
 1.  **公司概況**：成立時間、主要業務等。
 2.  **主營業務**：詳細說明公司的核心產品或服務。

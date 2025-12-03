@@ -60,7 +60,7 @@ const financialReportAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請分析 ${input.stock} 過去3年 (2022, 2023, 2024) 的損益表，包括：
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司過去3年 (2022, 2023, 2024) 的損益表，包括：
 1. 營收趨勢（年增長率）
 2. 淨利潤趨勢
 3. 利潤率變化

@@ -58,7 +58,7 @@ const newsSentimentAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請分析過去一個月關於 ${input.stock} 的新聞情緒。
+      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析過去一個月關於該公司的新聞情緒。
 1. 統計正面、中立、負面新聞的比例
 2. 給出0-10的情緒評分
 3. 列出最重要的5條新聞
