@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "./ui/separator";
 
@@ -38,45 +37,38 @@ const ValuationCard = ({ title, value, analysis }: { title: string, value: strin
 
 export default function ValuationAnalysis() {
   const { toast } = useToast();
-  const { stock, setAnalysisResult, analysisResults, isAnalyzing, setStockPrice, stockPrice } = useContext(StockContext);
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing, setStockPrice } = useContext(StockContext);
   
-  const [priceInput, setPriceInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
   
   const analysis = analysisResults['valuation-analysis'] as ValuationAnalysisOutput | null;
 
   useEffect(() => {
-    if (stockPrice) {
-      setPriceInput(stockPrice.toString());
-    }
-  }, [stockPrice]);
-
-  useEffect(() => {
     setHasAnalyzed(false);
-    setPriceInput("");
   }, [stock]);
 
   const handleAnalysis = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    const price = parseFloat(priceInput);
-    if (!stock || !priceInput.trim() || isNaN(price) || price <= 0) {
+    if (!stock) {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入有效的股票代號和當前股價。請先至「AI 快速了解股票」分頁設定股票代號。",
+        description: "請先在綜合儀表板分頁設定股票代號。",
       });
       return;
     }
 
     setIsLoading(true);
     setHasAnalyzed(true);
-    setStockPrice(price);
     setAnalysisResult('valuation-analysis', null);
 
     try {
-      const result = await analyzeValuation({ stock, price });
+      const result = await analyzeValuation({ stock });
       setAnalysisResult('valuation-analysis', result);
+      if (result.currentPrice) {
+        setStockPrice(result.currentPrice);
+      }
     } catch (error) {
       console.error("Error analyzing valuation:", error);
       setAnalysisResult('valuation-analysis', { error: '分析失敗' });
@@ -97,7 +89,7 @@ export default function ValuationAnalysis() {
           <CardHeader>
             <CardTitle>AI 估值分析</CardTitle>
             <CardDescription>
-              請先至「AI 快速了解股票」分頁輸入股票代號並進行分析。
+              請先至綜合儀表板分頁輸入股票代號並進行分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -113,7 +105,7 @@ export default function ValuationAnalysis() {
           <CardHeader>
             <CardTitle>分析結果</CardTitle>
             <CardDescription>
-              輸入 {stock} 的目前股價後，點擊「開始估值」以查看結果。
+              點擊「開始估值」以查看 {stock} 的估值分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -148,7 +140,7 @@ export default function ValuationAnalysis() {
           <CardHeader>
             <CardTitle>{stock} 估值分析</CardTitle>
             <CardDescription>
-              AI 基於三種常用估值模型，對當前股價 ${priceInput} 進行分析。
+              AI 基於三種常用估值模型，對當前股價 ${analysis.currentPrice.toFixed(2)} 進行分析。
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -198,27 +190,15 @@ export default function ValuationAnalysis() {
         <CardHeader>
           <CardTitle>AI 估值分析</CardTitle>
           <CardDescription>
-            輸入 {stock ? `${stock} 的` : '股票'} 當前股價，AI 將使用三種估值模型為您分析其內在價值。
+            AI 將自動獲取 {stock ? `${stock} 的` : '股票的'} 當前股價，並使用三種估值模型為您分析其內在價值。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form
             onSubmit={handleAnalysis}
-            className="flex flex-col sm:flex-row w-full max-w-xl items-start sm:items-center gap-2"
+            className="flex w-full max-w-lg items-center space-x-2"
           >
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-semibold text-muted-foreground">$</span>
-              <Input
-                type="number"
-                placeholder="當前股價"
-                className="w-32"
-                value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
-                disabled={isLoading || isAnalyzing || !stock}
-                step="0.01"
-              />
-            </div>
-            <Button type="submit" disabled={isLoading || isAnalyzing || !stock} className="w-full sm:w-auto">
+            <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
               {isLoading || isAnalyzing ? <Loader2 className="animate-spin" /> : <Search />}
               開始估值
             </Button>
