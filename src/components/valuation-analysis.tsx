@@ -18,8 +18,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "./ui/separator";
+import { Label } from "./ui/label";
 
 const ValuationCard = ({ title, value, analysis }: { title: string, value: string, analysis: string }) => (
   <Card>
@@ -37,16 +39,24 @@ const ValuationCard = ({ title, value, analysis }: { title: string, value: strin
 
 export default function ValuationAnalysis() {
   const { toast } = useToast();
-  const { stock, setAnalysisResult, analysisResults, isAnalyzing, setStockPrice } = useContext(StockContext);
+  const { stock, setAnalysisResult, analysisResults, isAnalyzing, stockPrice, setStockPrice } = useContext(StockContext);
   
   const [isLoading, setIsLoading] = useState(false);
   const [hasAnalyzed, setHasAnalyzed] = useState(false);
+  const [priceInput, setPriceInput] = useState("");
   
   const analysis = analysisResults['valuation-analysis'] as ValuationAnalysisOutput | null;
 
   useEffect(() => {
     setHasAnalyzed(false);
+    setPriceInput("");
   }, [stock]);
+
+  useEffect(() => {
+    if (stockPrice) {
+      setPriceInput(stockPrice.toString());
+    }
+  }, [stockPrice]);
 
   const handleAnalysis = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -58,17 +68,24 @@ export default function ValuationAnalysis() {
       });
       return;
     }
+    if (!priceInput || isNaN(parseFloat(priceInput))) {
+      toast({
+        variant: "destructive",
+        title: "錯誤",
+        description: "請輸入有效的目前股價。",
+      });
+      return;
+    }
 
     setIsLoading(true);
     setHasAnalyzed(true);
     setAnalysisResult('valuation-analysis', null);
+    const currentPrice = parseFloat(priceInput);
+    setStockPrice(currentPrice);
 
     try {
-      const result = await analyzeValuation({ stock });
+      const result = await analyzeValuation({ stock, price: currentPrice });
       setAnalysisResult('valuation-analysis', result);
-      if (result.currentPrice) {
-        setStockPrice(result.currentPrice);
-      }
     } catch (error) {
       console.error("Error analyzing valuation:", error);
       setAnalysisResult('valuation-analysis', { error: '分析失敗' });
@@ -105,7 +122,7 @@ export default function ValuationAnalysis() {
           <CardHeader>
             <CardTitle>分析結果</CardTitle>
             <CardDescription>
-              點擊「開始估值」以查看 {stock} 的估值分析。
+              輸入 {stock} 的目前股價，然後點擊「開始估值」。
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center text-muted-foreground">
@@ -190,18 +207,32 @@ export default function ValuationAnalysis() {
         <CardHeader>
           <CardTitle>AI 估值分析</CardTitle>
           <CardDescription>
-            AI 將自動獲取 {stock ? `${stock} 的` : '股票的'} 當前股價，並使用三種估值模型為您分析其內在價值。
+            AI 將使用三種估值模型為您分析 {stock ? `${stock} 的` : '股票的'} 內在價值。
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form
             onSubmit={handleAnalysis}
-            className="flex w-full max-w-lg items-center space-x-2"
+            className="space-y-4"
           >
-            <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
-              {isLoading || isAnalyzing ? <Loader2 className="animate-spin" /> : <Search />}
-              開始估值
-            </Button>
+            <div className="flex w-full max-w-lg items-end space-x-2">
+              <div className="flex-1 space-y-2">
+                <Label htmlFor="current-price">目前股價 ($)</Label>
+                <Input
+                  id="current-price"
+                  type="number"
+                  placeholder="例如: 180.5"
+                  value={priceInput}
+                  onChange={(e) => setPriceInput(e.target.value)}
+                  disabled={isLoading || isAnalyzing || !stock}
+                  step="0.01"
+                />
+              </div>
+              <Button type="submit" disabled={isLoading || isAnalyzing || !stock}>
+                {isLoading || isAnalyzing ? <Loader2 className="animate-spin" /> : <Search />}
+                開始估值
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

@@ -9,7 +9,7 @@ import { type NewsSentimentAnalysisOutput } from '@/ai/flows/news-sentiment-anal
 import { type TechnicalAnalysisOutput } from '@/ai/flows/technical-analysis-flow';
 import { type StockScreenerOutput } from '@/ai/flows/stock-screener-flow';
 import { type RiskAssessmentOutput } from '@/ai/flows/risk-assessment-flow';
-import { type ValuationAnalysisOutput } from '@/ai/flows/valuation-analysis-flow';
+import { type ValuationAnalysisOutput } from '@/aiflows/valuation-analysis-flow';
 
 import { analyzeFinancialReport } from '@/ai/flows/financial-report-analyzer-flow';
 import { analyzeBalanceSheet } from '@/ai/flows/balance-sheet-analyzer-flow';
@@ -17,7 +17,6 @@ import { analyzeCashFlow } from '@/ai/flows/cash-flow-analyzer-flow';
 import { analyzeNewsSentiment } from '@/ai/flows/news-sentiment-analyzer-flow';
 import { analyzeTechnicalIndicators } from '@/ai/flows/technical-analysis-flow';
 import { assessRisk } from '@/ai/flows/risk-assessment-flow';
-import { analyzeValuation } from '@/ai/flows/valuation-analysis-flow';
 import { useFirebase } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
@@ -87,10 +86,6 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           { key: 'risk-assessment', fn: assessRisk },
         ];
 
-        if (stockPrice) {
-            analyses.push({ key: 'valuation-analysis', fn: (args) => analyzeValuation({...args, price: stockPrice}) });
-        }
-
         const promises = analyses.map(async ({ key, fn }) => {
           try {
             const result = await fn({ stock });
@@ -107,7 +102,7 @@ export const StockProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
       runAllAnalyses();
     }
-  }, [stock, isAnalyzing, stockPrice]);
+  }, [stock, isAnalyzing]);
   
   useEffect(() => {
     // Reset price when stock changes
