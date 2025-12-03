@@ -58,9 +58,9 @@ const prompt = ai.definePrompt({
 2. P/E比率：{{stock}} 當前P/E是多少？與行業平均比較。
 3. PEG比率：計算PEG比率，判斷是否被高估。
 
-當前股價是$${'{{price}}'}，請綜合以上三種方法，判斷 {{stock}} 是否值得買入。
+當前股價是${'{{price}}'}，請綜合以上三種方法，判斷 {{stock}} 是否值得買入。
 
-**重要提示**：在你的回覆中，\`currentPrice\` 欄位必須設定為 ${{price}}。
+**重要提示**：在你的回覆中，\`currentPrice\` 欄位必須設定為 {{price}}。
 
 請以結構化的 JSON 格式提供結果。P/E 和 PEG 的數值請以字串形式提供。`,
 });
