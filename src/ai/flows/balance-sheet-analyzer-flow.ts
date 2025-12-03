@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const BalanceSheetAnalysisInputSchema = z.object({
-  stock: z.string().describe('要分析的股票名稱或代號。'),
+  stock: z.string().describe('要分析的美國股票代號。'),
 });
 export type BalanceSheetAnalysisInput = z.infer<
   typeof BalanceSheetAnalysisInputSchema
@@ -52,7 +52,7 @@ const balanceSheetAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司的資產負債表，包括：
+      prompt: `你是一位專門分析美國股市的專業分析師。請分析 ${input.stock} 這支美國公司的資產負債表，包括：
 1. 資產構成（流動資產、固定資產）
 2. 負債構成（流動負債、長期負債）
 3. 股東權益

@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const FinancialReportAnalysisInputSchema = z.object({
-  stock: z.string().describe('要分析的股票名稱或代號。'),
+  stock: z.string().describe('要分析的美國股票代號。'),
 });
 export type FinancialReportAnalysisInput = z.infer<
   typeof FinancialReportAnalysisInputSchema
@@ -40,7 +40,7 @@ const FinancialReportAnalysisOutputSchema = z.object({
     profitTrend: z.string().describe('淨利潤趨勢分析。'),
     marginTrend: z.string().describe('利潤率變化分析。'),
   }),
-  score: z.number().describe('根據綜合分析給出的財務健康分數，範圍為 0 到 100。'),
+  score: z.number().describe('根據綜合分析給出的財務健康分數，範圍为 0 到 100。'),
 });
 export type FinancialReportAnalysisOutput = z.infer<
   typeof FinancialReportAnalysisOutputSchema
@@ -60,13 +60,13 @@ const financialReportAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司過去3年 (2022, 2023, 2024) 的損益表，包括：
+      prompt: `你是一位專門分析美國股市的專業分析師。請分析 ${input.stock} 這支美國公司過去3年 (2022, 2023, 2024) 的損益表，包括：
 1. 營收趨勢（年增長率）
 2. 淨利潤趨勢
 3. 利潤率變化
 4. 主要費用項目
 如果 2024 年的完整年度財報尚未公布，請使用現有的季度數據或標示為 "N/A"。
-請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每個趨勢的分析，並根據營收趨勢、淨利潤趨勢和利潤率變化等綜合因素，給出一個 0 到 100 的財務健康分數。單位為百萬美元。`,
+請提供結構化的JSON數據，其中包含一個包含財務指標的數據表、對每个趨勢的分析，並根據營收趨勢、淨利潤趨勢和利潤率變化等綜合因素，給出一個 0 到 100 的財務健康分數。單位為百萬美元。`,
       output: {
         schema: FinancialReportAnalysisOutputSchema,
       },

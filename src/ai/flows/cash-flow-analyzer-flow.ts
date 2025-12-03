@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const CashFlowAnalysisInputSchema = z.object({
-  stock: z.string().describe('要分析的股票名稱或代號。'),
+  stock: z.string().describe('要分析的美國股票代號。'),
 });
 export type CashFlowAnalysisInput = z.infer<
   typeof CashFlowAnalysisInputSchema
@@ -52,7 +52,7 @@ const cashFlowAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析該公司的現金流量表，包括：
+      prompt: `你是一位專門分析美國股市的專業分析師。請分析 ${input.stock} 這支美國公司的現金流量表，包括：
 1. 經營現金流（最重要）
 2. 投資現金流
 3. 融資現金流

@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const StockScreenerInputSchema = z.object({
-  prompt: z.string().describe('用戶定義的股票篩選條件。'),
+  prompt: z.string().describe('用戶定義的美國股票篩選條件。'),
 });
 export type StockScreenerInput = z.infer<typeof StockScreenerInputSchema>;
 
@@ -31,7 +31,7 @@ const StockScreenerOutputSchema = z.object({
           ),
       })
     )
-    .describe('符合條件的股票列表。'),
+    .describe('符合條件的美國股票列表。'),
 });
 export type StockScreenerOutput = z.infer<typeof StockScreenerOutputSchema>;
 
@@ -49,7 +49,7 @@ const stockScreenerFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請擔任專業的股票分析師。根據以下條件，從你的知識庫中篩選出最符合的股票，並以結構化的 JSON 格式回傳結果。
+      prompt: `請擔任專業的美國股票分析師。根據以下條件，從你的知識庫中篩選出最符合的美國股票，並以結構化的 JSON 格式回傳結果。
 
 使用者條件：
 ---

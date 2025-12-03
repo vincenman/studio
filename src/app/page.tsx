@@ -67,7 +67,7 @@ function AppContent() {
           <div className="flex h-14 items-center gap-3 border-b px-3 lg:h-[60px] lg:px-4">
             <Bot className="h-6 w-6 text-primary" />
             <h1 className="text-lg font-semibold whitespace-nowrap group-data-[collapsible=icon]:hidden">
-              AI 股票洞察
+              AI 美股洞察
             </h1>
           </div>
         </SidebarHeader>

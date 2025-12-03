@@ -4,8 +4,8 @@ import { Toaster } from "@/components/ui/toaster"
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'AI 股票洞察',
-  description: '由 AI 驅動的股票分析，為您提供競爭優勢。',
+  title: 'AI 美股洞察 (US Stocks Only)',
+  description: '由 AI 驅動的美國股票分析，為您提供競爭優勢。',
 };
 
 export default function RootLayout({

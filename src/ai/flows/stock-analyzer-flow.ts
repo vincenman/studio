@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const StockAnalysisInputSchema = z.object({
-  stock: z.string().describe('要分析的股票名稱或代號。'),
+  stock: z.string().describe('要分析的美國股票代號。'),
 });
 export type StockAnalysisInput = z.infer<typeof StockAnalysisInputSchema>;
 
@@ -39,7 +39,7 @@ const analyzeStockFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請用專業分析師的角度，為我介紹 ${input.stock} 公司。
+      prompt: `你是一位專門分析美國股市的專業分析師。請為我介紹 ${input.stock} 這支美國公司。
 **重要：在生成分析之前，請先確認 ${input.stock} 這個代號對應的正確公司名稱。**
 
 你的分析需要包括：

@@ -45,7 +45,7 @@ export default function ComprehensiveDashboard() {
       toast({
         variant: "destructive",
         title: "錯誤",
-        description: "請輸入股票代號或公司名稱。",
+        description: "請輸入美國股票代號或公司名稱。",
       });
       return;
     }
@@ -142,9 +142,9 @@ export default function ComprehensiveDashboard() {
   const renderInitialState = () => (
      <Card>
         <CardHeader>
-          <CardTitle>歡迎來到 AI 股票洞察</CardTitle>
+          <CardTitle>歡迎來到 AI 美股洞察</CardTitle>
           <CardDescription>
-            輸入股票代號或公司名稱，AI 將為您進行全方位的分析。
+            輸入美國股票代號或公司名稱，AI 將為您進行全方位的分析。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -154,7 +154,7 @@ export default function ComprehensiveDashboard() {
           >
             <Input
               type="text"
-              placeholder="例如：2330 或 台積電"
+              placeholder="例如：AAPL 或 Apple"
               className="flex-1"
               value={stockInput}
               onChange={(e) => setStockInput(e.target.value)}

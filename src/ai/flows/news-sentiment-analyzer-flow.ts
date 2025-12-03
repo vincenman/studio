@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const NewsSentimentAnalysisInputSchema = z.object({
-  stock: z.string().describe('要分析的股票名稱或代號。'),
+  stock: z.string().describe('要分析的美國股票代號。'),
 });
 export type NewsSentimentAnalysisInput = z.infer<
   typeof NewsSentimentAnalysisInputSchema
@@ -58,10 +58,10 @@ const newsSentimentAnalysisFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請分析過去一個月關於該公司的新聞情緒。
+      prompt: `你是一位專門分析美國股市的專業分析師。請分析過去一個月關於 ${input.stock} 這支美國公司的新聞情緒。
 1. 統計正面、中立、負面新聞的比例
 2. 給出0-10的情緒評分
-3. 列出最重要的5條新聞
+3. 列出最重要的5條新闻
 4. 預測這些新聞可能如何影響股價
 
 請以結構化的 JSON 格式提供結果。`,

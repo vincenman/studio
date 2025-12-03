@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const RiskAssessmentInputSchema = z.object({
-  stock: z.string().describe('要評估的股票名稱或代號。'),
+  stock: z.string().describe('要評估的美國股票代號。'),
 });
 export type RiskAssessmentInput = z.infer<typeof RiskAssessmentInputSchema>;
 
@@ -45,7 +45,7 @@ const riskAssessmentFlow = ai.defineFlow(
   },
   async (input) => {
     const { output } = await ai.generate({
-      prompt: `請先確認股票代號 ${input.stock} 對應的公司名稱。然後，請評估該公司的投資風險，包括：
+      prompt: `你是一位專門分析美國股市的專業分析師。請評估 ${input.stock} 這支美國公司的投資風險，包括：
 1. 市場風險評分（0-100）
 2. 信用風險評分（0-100）
 3. 流動性風險評分（0-100）
