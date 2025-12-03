@@ -122,11 +122,12 @@ export default function ComprehensiveDashboard() {
 
       try {
         const history = JSON.parse(localStorage.getItem('stockSearchHistory') || '[]') as HistoryEntry[];
-        // Avoid adding duplicate entries
-        if (!history.some(entry => entry.id === newHistoryEntry.id)) {
-            const updatedHistory = [newHistoryEntry, ...history];
-            localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
-        }
+        
+        const updatedHistory = [newHistoryEntry, ...history];
+        localStorage.setItem('stockSearchHistory', JSON.stringify(updatedHistory));
+        // Manually dispatch a storage event to notify other components
+        window.dispatchEvent(new Event('storage'));
+        
       } catch (error) {
         console.error("Failed to save to localStorage:", error);
         toast({
@@ -180,7 +181,6 @@ export default function ComprehensiveDashboard() {
   );
 
   const allPossibleScores = useMemo(() => Object.keys(SCORE_CONFIG) as ScoreKey[], []);
-  const completedScores = useMemo(() => individualScores.map(s => s.name), [individualScores]);
 
   const renderScoreStatus = () => {
     const allResults = { ...analysisResults, 'quick-view': quickViewResult };
@@ -190,10 +190,10 @@ export default function ComprehensiveDashboard() {
       const result = allResults[key];
       const hasResult = result !== null && result !== undefined;
       const hasError = hasResult && 'error' in result;
-      const hasScore = hasResult && !hasError;
+      const isComplete = hasResult;
       
       let scoreValue: number | null = null;
-      if(hasScore) {
+      if(isComplete && !hasError) {
          if ('score' in result && typeof result.score === 'number') {
             scoreValue = result.score;
             if (config.transform) scoreValue = config.transform(scoreValue);
@@ -204,16 +204,16 @@ export default function ComprehensiveDashboard() {
       }
 
       const statusIcon = () => {
-        if (isAnalyzing && !hasResult) {
+        if (isAnalyzing && !isComplete) {
           return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />;
         }
         if (hasError) {
           return <XCircle className="h-4 w-4 text-red-500" />;
         }
-        if (hasScore) {
+        if (isComplete) {
           return <CheckCircle className="h-4 w-4 text-green-500" />;
         }
-        return null;
+        return <div className="h-4 w-4" />; // Placeholder
       };
 
       return (
@@ -223,9 +223,9 @@ export default function ComprehensiveDashboard() {
               {statusIcon()}
               <span>{config.name}</span>
             </div>
-            {hasScore && scoreValue !== null && <span className="font-semibold">{Math.round(scoreValue)}</span>}
+            {isComplete && !hasError && scoreValue !== null && <span className="font-semibold">{Math.round(scoreValue)}</span>}
           </div>
-          {hasScore && scoreValue !== null ? (
+          {isComplete && !hasError && scoreValue !== null ? (
             <Progress value={scoreValue} indicatorClassName={getScoreColor(scoreValue)} className="h-2" />
           ) : (
             <Progress value={0} className="h-2 bg-muted/50" />
@@ -239,7 +239,7 @@ export default function ComprehensiveDashboard() {
     return renderInitialState();
   }
   
-  if (isAnalyzing && individualScores.length === 0 && !quickViewResult) {
+  if (isAnalyzing && !quickViewResult) {
       return (
         <div className="space-y-6">
             {renderInitialState()}
@@ -250,10 +250,14 @@ export default function ComprehensiveDashboard() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
+                    <div className="space-y-4 pt-4">
+                      {Object.values(SCORE_CONFIG).map(config => (
+                        <div key={config.name} className='flex items-center gap-2'>
+                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                          <span className='text-sm'>{config.name}</span>
+                        </div>
+                      ))}
+                    </div>
                 </CardContent>
             </Card>
         </div>
