@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   LogOut,
   LogIn,
+  ClipboardList,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -37,6 +38,7 @@ import ValuationAnalysis from '@/components/valuation-analysis';
 import ComprehensiveDashboard from '@/components/comprehensive-dashboard';
 import { StockProvider } from '@/contexts/stock-context';
 import SearchedStock from '@/components/searched-stock';
+import AuditLog from '@/components/audit-log';
 import { useFirebase } from '@/firebase';
 import { initiateGoogleSignIn, initiateSignOut } from '@/firebase/non-blocking-login';
 import { Button } from '@/components/ui/button';
@@ -51,6 +53,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+const ADMIN_EMAIL = "vincentman1027@gmail.com";
+
 type TabID =
   | 'dashboard'
   | 'quick-view'
@@ -60,13 +64,15 @@ type TabID =
   | 'stock-screener'
   | 'risk-assessment'
   | 'valuation-analysis'
-  | 'searched-stock';
+  | 'searched-stock'
+  | 'audit-log';
 
 interface Tab {
   id: TabID;
   title: string;
   icon: ComponentType<{ className?: string }>;
   component: (props: any) => JSX.Element;
+  adminOnly?: boolean;
 }
 
 const TABS: Tab[] = [
@@ -79,6 +85,7 @@ const TABS: Tab[] = [
   { id: 'risk-assessment', title: 'AI風險評估', icon: ShieldAlert, component: RiskAssessment },
   { id: 'valuation-analysis', title: 'AI估值分析', icon: Calculator, component: ValuationAnalysis },
   { id: 'searched-stock', title: '搜尋紀錄', icon: History, component: SearchedStock },
+  { id: 'audit-log', title: '使用者登入紀錄', icon: ClipboardList, component: AuditLog, adminOnly: true },
 ];
 
 function LoginPage() {
@@ -164,7 +171,11 @@ function AppContent() {
   const { setOpenMobile, isMobile } = useSidebar();
   const { user, isUserLoading } = useFirebase();
 
-  const activeTabInfo = useMemo(() => TABS.find((tab) => tab.id === activeTab), [activeTab]);
+  const isAdmin = user?.email === ADMIN_EMAIL;
+  
+  const visibleTabs = useMemo(() => TABS.filter(tab => !tab.adminOnly || isAdmin), [isAdmin]);
+
+  const activeTabInfo = useMemo(() => visibleTabs.find((tab) => tab.id === activeTab), [activeTab, visibleTabs]);
   const ActiveComponent = activeTabInfo?.component;
 
   const handleTabClick = (tabId: TabID) => {
@@ -196,7 +207,7 @@ function AppContent() {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <SidebarMenuItem key={tab.id}>
                 <SidebarMenuButton
                   onClick={() => handleTabClick(tab.id)}

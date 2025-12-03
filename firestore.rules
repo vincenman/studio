@@ -5,6 +5,7 @@
  * Data Structure:
  * - Public Data: '/stocks/**' is publicly readable by anyone but cannot be modified by clients.
  * - User-Owned Data: '/searchHistory/{historyId}' is owned by individual users.
+ * - Admin Data: '/auditLog/**' is for admin use only.
  *
  * Key Security Decisions:
  * - Public Read Access for Stocks: All stock-related information is public.
@@ -12,10 +13,15 @@
  * - User Ownership of Search History: Users can create, read, and delete their own search history entries.
  *   They cannot access or modify the history of other users. This is enforced by checking
  *   that the 'userId' field in the document matches the authenticated user's UID.
+ * - Audit Log: Any authenticated user can create a login record, but only the designated admin can read them.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    function isAdmin() {
+      return request.auth.token.email == 'vincentman1027@gmail.com';
+    }
 
     /**
      * @description   Allows public read access to stock information but denies all write operations.
@@ -51,6 +57,21 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if false;
       }
+    }
+    
+    /**
+     * @description Audit log for user logins.
+     *              - Any authenticated user can create a record (logging their own sign-in).
+     *              - Only the admin can read the logs.
+     *              - No one can update or delete logs from the client.
+     * @path /auditLog/{logId}
+     */
+    match /auditLog/{logId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }
